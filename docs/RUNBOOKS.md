@@ -1,6 +1,6 @@
 # Runbooks operacionais
 
-Procedimentos do ambiente `uniplus-prd`. A decisão da topologia está na [ADR-015](adrs/ADR-015-producao-em-duas-vms-com-tls-e-atualizacao-manual.md). Os scripts ficam em `scripts/servicos-no-host/`, todos aceitam `--dry-run` e usam `AMBIENTE=prd` por padrão (`hml` também é aceito, exceto em `bootstrap-app.sh`: a homologação tem o próprio bootstrap). Os caminhos dos segredos no Vault estão em [vault-caminhos.md](vault-caminhos.md).
+Procedimentos do ambiente `uniplus-prd`. A decisão da topologia está na [ADR-015](adrs/ADR-015-producao-em-duas-vms-com-tls-e-atualizacao-manual.md). Os scripts ficam em `scripts/servicos-no-host/`, todos aceitam `--dry-run` e exigem `AMBIENTE=prd` ou `AMBIENTE=hml`; `bootstrap-app.sh` e `bootstrap-automacao.sh` aceitam somente `AMBIENTE=prd`. Em homologação, informe `INFRA_FQDN` para os scripts de provisionamento que usam a VM de dados; informe também os demais nomes e endereços exigidos por cada script. Os caminhos dos segredos no Vault estão em [vault-caminhos.md](vault-caminhos.md).
 
 ## Sumário
 
@@ -227,8 +227,8 @@ dispensa backup e alta disponibilidade. Se ela cair, só a implantação em prod
    como argumento):
 
    ```bash
-   ./scripts/servicos-no-host/bootstrap-automacao.sh --dry-run
-   ./scripts/servicos-no-host/bootstrap-automacao.sh < arquivo-com-o-token
+   AMBIENTE=prd ./scripts/servicos-no-host/bootstrap-automacao.sh --dry-run
+   AMBIENTE=prd ./scripts/servicos-no-host/bootstrap-automacao.sh < arquivo-com-o-token
    ```
 
    No console da VM, sem SSH, a origem não é conhecida: rodar com `CONSOLE=1` antes do comando.
@@ -312,8 +312,8 @@ aplica é o pipeline, no runner `uniplus-prd` da VM de automação
 Nas duas VMs, uma de cada vez, com o mesmo par novo:
 
 ```bash
-./scripts/servicos-no-host/renovar-certificado.sh --vm=infra --cert=novo-bundle.crt --key=nova.key
-./scripts/servicos-no-host/renovar-certificado.sh --vm=app   --cert=novo-bundle.crt --key=nova.key
+AMBIENTE=prd ./scripts/servicos-no-host/renovar-certificado.sh --vm=infra --cert=novo-bundle.crt --key=nova.key
+AMBIENTE=prd ./scripts/servicos-no-host/renovar-certificado.sh --vm=app   --cert=novo-bundle.crt --key=nova.key
 ```
 
 O script confere chave, validade e nome, guarda o par anterior em `/etc/uniplus/tls/anterior`,

@@ -14,7 +14,7 @@ Repositório de IaC declarativa para o Uni+. Charts Helm de aplicação em `apps
 - `make shellcheck` — shellcheck nos scripts.
 - `make markdown-lint` — markdownlint-cli2 nos `.md`.
 - `make schema-validate` — valida `environments/uniplus-prd/values.yaml` contra os schemas dos charts.
-- `./scripts/servicos-no-host/<script>.sh --dry-run` — preview antes de aplicar nas VMs.
+- `AMBIENTE=prd ./scripts/servicos-no-host/<script>.sh --dry-run` — preview antes de aplicar nas VMs.
 
 ## Estilo de Codificação e Convenções de Nomenclatura
 

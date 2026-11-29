@@ -8,7 +8,7 @@
 # (lib-transit.sh). Antes de tudo habilita a auditoria, para que nenhum segredo
 # seja gravado sem rastro. Idempotente: o que já existe é reaplicado sem erro.
 #
-# Uso: [AMBIENTE=prd|hml] [VAULT_URL=...] ./configurar-vault.sh [--dry-run]
+# Uso: AMBIENTE=prd [VAULT_URL=...] ./configurar-vault.sh [--dry-run]
 # Rodar antes de semear-vault.sh, de qualquer máquina com o token raiz do Vault.
 set -euo pipefail
 
@@ -26,7 +26,7 @@ SISTEMAS=(uniplus geo plataforma)
 KV_SEM_STORE=(oidc)
 
 mostrar_uso() {
-    echo "Uso: $0 [--dry-run]"
+    echo "Uso: AMBIENTE=prd $0 [--dry-run]"
 }
 
 # Executa uma chamada que precisa dar 2xx; qualquer outro código aborta.

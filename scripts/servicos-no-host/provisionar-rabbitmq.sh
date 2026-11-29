@@ -3,7 +3,7 @@
 # verificador, com a senha lida do Vault, pela API de gerência em HTTPS com
 # validação do certificado. Idempotente: PUT substitui.
 #
-# Uso: [VAULT_URL=...] ./provisionar-rabbitmq.sh [--dry-run]
+# Uso: AMBIENTE=prd [VAULT_URL=...] ./provisionar-rabbitmq.sh [--dry-run]
 # Rodar na VM de infraestrutura depois de provisionar-verificacao.sh, que grava
 # as senhas dos dois usuários no Vault.
 set -euo pipefail
@@ -11,14 +11,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib-comum.sh
 source "$SCRIPT_DIR/lib-comum.sh"
-# shellcheck source=lib-provisionar.sh
-source "$SCRIPT_DIR/lib-provisionar.sh"
 
 VHOST="verificacao"
 BASE="https://$INFRA_FQDN:15671/api"
 
 mostrar_uso() {
-    echo "Uso: $0 [--dry-run]"
+    echo "Uso: AMBIENTE=prd $0 [--dry-run]"
 }
 
 # Chama a API de gerência com o administrador; a credencial vai em arquivo de
@@ -48,10 +46,14 @@ provisionar_usuario() {
 
 analisar_argumentos "$@"
 exigir_usuario_comum
+exigir_infra_fqdn
 if $DRY_RUN; then
     echo "[DRY-RUN] PUT $BASE/vhosts/$VHOST e usuários de uniplus/rabbitmq/{api,verificador}"
     exit 0
 fi
+
+# shellcheck source=lib-provisionar.sh
+source "$SCRIPT_DIR/lib-provisionar.sh"
 preparar_provisionamento
 printf 'user = "rabbitmq-admin:%s"\n' "$(ler_credencial "$DATA_BASE/rabbitmq/.bootstrap-creds" admin_pw)" \
     >"$PROVISIONAR_TMP/rabbitmq.curl"

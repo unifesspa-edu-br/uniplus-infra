@@ -28,7 +28,7 @@ Após o primeiro deploy em um cluster novo:
 
 1. Inicializar o Vault com chaves Shamir 5/3.
 2. Abrir o Vault em cada Pod.
-3. Rodar `scripts/servicos-no-host/configurar-vault.sh` (KVs por sistema, políticas e roles do External Secrets).
+3. Rodar `AMBIENTE=prd ./scripts/servicos-no-host/configurar-vault.sh` (KVs por sistema, políticas e roles do External Secrets).
 
 Procedimento detalhado em [`docs/RUNBOOKS.md`](../../docs/RUNBOOKS.md).
 

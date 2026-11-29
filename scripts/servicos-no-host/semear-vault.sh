@@ -9,7 +9,7 @@
 # docs/vault-caminhos.md). Não grava o SMTP nem os clients do Keycloak: vêm de
 # fora (ver docs/RUNBOOKS.md, seção de produção).
 #
-# Uso: [VAULT_URL=...] ./semear-vault.sh [--dry-run]
+# Uso: AMBIENTE=prd [VAULT_URL=...] ./semear-vault.sh [--dry-run]
 # Rodar na VM de infraestrutura, depois de configurar-vault.sh, com o Vault aberto. A
 # inicialização do Vault (Shamir 5/3) é manual e fica fora dos scripts.
 set -euo pipefail
@@ -21,7 +21,7 @@ source "$SCRIPT_DIR/lib-comum.sh"
 source "$SCRIPT_DIR/lib-provisionar.sh"
 
 mostrar_uso() {
-    echo "Uso: $0 [--dry-run]"
+    echo "Uso: AMBIENTE=prd $0 [--dry-run]"
 }
 
 semear_servicos_de_dados() {

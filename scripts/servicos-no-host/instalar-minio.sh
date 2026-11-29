@@ -5,7 +5,7 @@
 # quem opera.
 #
 # Uso:
-#   ./instalar-minio.sh [--dry-run] [--skip-buckets]
+#   AMBIENTE=prd ./instalar-minio.sh [--dry-run] [--skip-buckets]
 #
 # Variáveis de ambiente:
 #   DATA_HOST_IP   IPv4 privado a bindar (default: auto-detectado via `hostname -I`)
@@ -38,6 +38,9 @@
 # Pré-requisitos: Docker instalado, usuário com sudo sem senha (ou rodar via sudo).
 set -euo pipefail
 
+# shellcheck source=lib-ambiente.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib-ambiente.sh"
+
 DRY_RUN=false
 SKIP_BUCKETS=false
 for arg in "$@"; do
@@ -45,7 +48,7 @@ for arg in "$@"; do
         --dry-run) DRY_RUN=true ;;
         --skip-buckets) SKIP_BUCKETS=true ;;
         -h|--help)
-            echo "Uso: $0 [--dry-run] [--skip-buckets]"
+            echo "Uso: AMBIENTE=prd $0 [--dry-run] [--skip-buckets]"
             exit 0
             ;;
         *) echo "Opção inválida: $arg" >&2; exit 2 ;;
@@ -58,9 +61,11 @@ if [[ -z "${DATA_HOST_IP:-}" ]] && command -v hostname &>/dev/null; then
         | head -1)
 fi
 if [[ -z "${DATA_HOST_IP:-}" ]]; then
-    echo "ERRO: não consegui auto-detectar DATA_HOST_IP. Defina explicitamente: DATA_HOST_IP=x.x.x.x $0" >&2
+    echo "ERRO: não consegui auto-detectar DATA_HOST_IP. Defina explicitamente: AMBIENTE=$AMBIENTE DATA_HOST_IP=ENDERECO_DA_VM $0" >&2
     exit 1
 fi
+recusar_valores_de_producao
+
 
 DATA_BASE="${DATA_BASE:-/var/lib/uniplus}"
 CREDS_FILE="$DATA_BASE/minio/.bootstrap-creds"

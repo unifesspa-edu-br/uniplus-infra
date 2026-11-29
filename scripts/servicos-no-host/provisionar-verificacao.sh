@@ -17,7 +17,7 @@
 # com o Vault inicializado e aberto, ANTES de o ArgoCD sincronizar o KES. Em
 # seguida, rodar provisionar-arquivos-candidato.sh.
 #
-# Uso: ./provisionar-verificacao.sh [--dry-run]
+# Uso: AMBIENTE=prd ./provisionar-verificacao.sh [--dry-run]
 #
 # Variáveis (as de lib-comum.sh valem aqui):
 #   KES_IMAGE   Imagem do KES usada para gerar as identidades.
@@ -30,11 +30,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib-comum.sh"
 
 mostrar_uso() {
-    echo "Uso: $0 [--dry-run]"
+    echo "Uso: AMBIENTE=prd $0 [--dry-run]"
 }
 
 analisar_argumentos "$@"
 exigir_usuario_comum
+exigir_variavel APP_IP "endereço da VM de aplicação"
 if $DRY_RUN; then
     echo "[DRY-RUN] provisionaria no Vault a política, a role e as identidades do KES, as senhas do RabbitMQ e as do MinIO"
     exit 0

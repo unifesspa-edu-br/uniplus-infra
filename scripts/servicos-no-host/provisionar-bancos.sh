@@ -3,7 +3,7 @@
 # senha de cada role no Vault. A senha nasce aqui, vai direto ao Vault e ao
 # role, e não fica em disco: se o role já existe, a do Vault é reaplicada.
 #
-# Uso: [VAULT_URL=...] ./provisionar-bancos.sh [--dry-run]
+# Uso: AMBIENTE=prd [VAULT_URL=...] ./provisionar-bancos.sh [--dry-run]
 # Rodar na VM de infraestrutura, com o Vault aberto.
 set -euo pipefail
 
@@ -26,7 +26,7 @@ BANCOS=(
 )
 
 mostrar_uso() {
-    echo "Uso: $0 [--dry-run]"
+    echo "Uso: AMBIENTE=prd $0 [--dry-run]"
 }
 
 # Nomes antigos do banco do Geo (tinham o prefixo do Uni+). Num ambiente que ainda

@@ -9,9 +9,9 @@ O Kafka UI (AKHQ) nunca usa a credencial `admin` do Kafka: ela é super usuário
 Na VM de infraestrutura, com o Vault aberto e o token em mãos (pedido sem eco), antes do primeiro sync do chart e depois do `provisionar-kafka.sh`:
 
 ```bash
-./scripts/servicos-no-host/provisionar-kafka-ui.sh --dry-run
-./scripts/servicos-no-host/provisionar-kafka-ui.sh provisionar
-./scripts/servicos-no-host/provisionar-kafka-ui.sh verificar
+AMBIENTE=prd ./scripts/servicos-no-host/provisionar-kafka-ui.sh --dry-run
+AMBIENTE=prd ./scripts/servicos-no-host/provisionar-kafka-ui.sh provisionar
+AMBIENTE=prd ./scripts/servicos-no-host/provisionar-kafka-ui.sh verificar
 ```
 
 `provisionar` é idempotente. Grava `username`, `password` e `ca_cert` em `plataforma/kafka/kafka-ui` (senha gerada uma vez e reaproveitada; CA regravado se mudou), aplica o usuário SCRAM e estas ACLs, todas literais:

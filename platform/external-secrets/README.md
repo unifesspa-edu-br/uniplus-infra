@@ -39,7 +39,7 @@ Um `ExternalSecret` fora desses namespaces é recusado pelo ESO, e nenhum Secret
 Após o ApplicationSet sincronizar e os Pods do operator subirem, as stores permanecem **desligadas** até que o Vault esteja inicializado, aberto e configurado.
 
 1. Inicializar e abrir o Vault (Shamir 5/3), fora dos scripts.
-2. Rodar `scripts/servicos-no-host/configurar-vault.sh`: monta os três KVs, habilita o auth Kubernetes e cria uma política e um papel por store.
+2. Rodar `AMBIENTE=prd ./scripts/servicos-no-host/configurar-vault.sh`: monta os três KVs, habilita o auth Kubernetes e cria uma política e um papel por store.
 3. Habilitar as stores no arquivo do ambiente:
 
    ```yaml

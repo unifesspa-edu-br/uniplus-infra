@@ -8,7 +8,7 @@ Scripts de operação do ambiente `uniplus-prd` (duas VMs: aplicação e infraes
 
 ## `servicos-no-host/`
 
-Rodam nas VMs, todos aceitam `--dry-run` e leem `AMBIENTE` (`prd` por padrão, `hml` também é aceito). Os caminhos no Vault seguem [docs/vault-caminhos.md](../docs/vault-caminhos.md).
+Rodam nas VMs, todos aceitam `--dry-run` e exigem `AMBIENTE=prd` ou `AMBIENTE=hml`. Os caminhos no Vault seguem [docs/vault-caminhos.md](../docs/vault-caminhos.md).
 
 | Script | Onde roda | Função |
 |--------|-----------|--------|

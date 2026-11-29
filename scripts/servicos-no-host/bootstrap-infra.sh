@@ -4,7 +4,7 @@
 # por systemd, todos só com TLS e alcançáveis apenas pela VM de aplicação.
 #
 # Uso:
-#   ./bootstrap-infra.sh [--dry-run]
+#   AMBIENTE=prd ./bootstrap-infra.sh [--dry-run]
 #
 # Pré-requisitos: Ubuntu 24.04, usuário com sudo sem senha (não root) e o par do
 # certificado curinga em /etc/uniplus/tls (unifesspa.edu.br.key e
@@ -12,7 +12,7 @@
 # acessados pelo nome INFRA_FQDN, que o certificado precisa cobrir.
 #
 # Idempotente. Cada serviço é instalado pelo respectivo instalar-*.sh, com os
-# parâmetros de TLS passados por variável. O ambiente (AMBIENTE=prd, o padrão, ou
+# parâmetros de TLS passados por variável. O ambiente (AMBIENTE=prd ou
 # hml) vem de lib-comum.sh.
 set -euo pipefail
 
@@ -31,7 +31,7 @@ MINIO_UID=1000
 KAFKA_UID=1000
 
 mostrar_uso() {
-    echo "Uso: $0 [--dry-run]"
+    echo "Uso: AMBIENTE=prd $0 [--dry-run]"
 }
 
 # Executa um script de serviço repassando --dry-run.
@@ -72,9 +72,9 @@ resumo() {
     cat <<RESUMO
 
 Infraestrutura configurada. Próximos passos:
-  1. Na VM de aplicação: ./bootstrap-app.sh, abrir o Vault e rodar configurar-vault.sh.
-  2. Aqui, com o Vault aberto: ./semear-vault.sh, ./provisionar-bancos.sh,
-     ./provisionar-kafka.sh, ./provisionar-verificacao.sh e ./provisionar-rabbitmq.sh.
+  1. Na VM de aplicação: AMBIENTE=$AMBIENTE ./bootstrap-app.sh, abrir o Vault e rodar AMBIENTE=$AMBIENTE ./configurar-vault.sh.
+  2. Aqui, com o Vault aberto: AMBIENTE=$AMBIENTE ./semear-vault.sh, AMBIENTE=$AMBIENTE ./provisionar-bancos.sh,
+     AMBIENTE=$AMBIENTE ./provisionar-kafka.sh, AMBIENTE=$AMBIENTE ./provisionar-verificacao.sh e AMBIENTE=$AMBIENTE ./provisionar-rabbitmq.sh.
 Portas abertas só para ${APP_IP}: ${PORTAS_INFRA[*]}.
 RESUMO
 }

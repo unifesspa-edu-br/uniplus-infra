@@ -14,7 +14,7 @@
 # Application e os values do ambiente não mudam.
 #
 # Uso:
-#   ./primeiro-sync.sh [--app=uniplus-api-host] [--namespace=uniplus] [--dry-run]
+#   AMBIENTE=prd ./primeiro-sync.sh [--app=uniplus-api-host] [--namespace=uniplus] [--dry-run]
 #
 # Rodar na VM de aplicação, depois de semear o Vault. Os ExternalSecrets que dependem
 # de segredos de fora do repositório (clients do Keycloak, SMTP) só ficam prontos
@@ -33,7 +33,7 @@ ESPERA_SEGUNDOS=300
 PARAMETRO_DO_JOB="uniplusApiHost.migrationJob.enabled"
 
 mostrar_uso() {
-    echo "Uso: $0 [--app=NOME] [--namespace=NS] [--dry-run]"
+    echo "Uso: AMBIENTE=prd $0 [--app=NOME] [--namespace=NS] [--dry-run]"
 }
 
 resto=()
