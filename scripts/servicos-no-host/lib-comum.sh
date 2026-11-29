@@ -3,6 +3,8 @@
 # com `source`, nunca executado. Cada script que o carrega define DRY_RUN antes
 # de chamar `run`, e analisa os argumentos com `analisar_argumentos`.
 
+AUTOMACAO_IP_INFORMADO=${AUTOMACAO_IP+x}
+
 # shellcheck source=lib-ambiente.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib-ambiente.sh"
 
@@ -38,12 +40,29 @@ log_success() { echo "[ OK ] $*"; }
 log_warn()    { echo "[WARN] $*"; }
 log_error()   { echo "[ERRO] $*" >&2; }
 
-exigir_variavel() {
+validar_variavel() {
     local nome="$1" descricao="$2"
     [[ -n "${!nome}" ]] || {
         log_error "Informe $nome ($descricao de AMBIENTE=$AMBIENTE)."
-        exit 2
+        return 1
     }
+}
+
+exigir_variavel() {
+    validar_variavel "$@" || exit 2
+}
+
+exigir_dados_infra() {
+    local faltou=false
+    validar_variavel INFRA_FQDN "nome da VM de dados" || faltou=true
+    validar_variavel INFRA_IP "endereço da VM de dados" || faltou=true
+    validar_variavel APP_IP "endereço da VM de aplicação" || faltou=true
+    if [[ "$AMBIENTE" == hml && -z "$AUTOMACAO_IP_INFORMADO" ]]; then
+        log_error "Informe AUTOMACAO_IP (endereço da VM de automação de AMBIENTE=hml), ou declare AUTOMACAO_IP= quando não houver essa VM."
+        faltou=true
+    fi
+    $faltou && exit 2
+    return 0
 }
 
 # Define VAULT_URL só quando a variável não existe. Vazio definido de propósito é

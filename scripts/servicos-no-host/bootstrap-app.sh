@@ -37,11 +37,15 @@ step_k3s() {
     if command -v k3s >/dev/null 2>&1; then
         log_success "K3s já instalado."
     else
+        if $DRY_RUN; then
+            echo "[DRY-RUN] instalaria K3s com APP_IP e APP_FQDN no certificado"
+        else
         run "curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=$K3S_VERSION sh -s - \
             --node-name ${APP_FQDN%%.*} \
             --tls-san $APP_IP --tls-san $APP_FQDN \
             --disable servicelb --disable traefik \
             --write-kubeconfig-mode 600"
+        fi
     fi
     run "sudo chmod 600 /etc/rancher/k3s/k3s.yaml"
     run "install -d -m 700 $HOME/.kube"
@@ -123,7 +127,11 @@ step_firewall() {
         return 0
     fi
     # O MinIO da VM de infraestrutura chega ao KES por TLS mútuo nesta porta.
-    run "sudo ufw allow from $INFRA_IP to any port $PORTA_KES proto tcp"
+    if $DRY_RUN; then
+        echo "[DRY-RUN] firewall: porta $PORTA_KES liberada para a VM de dados"
+    else
+        run "sudo ufw allow from $INFRA_IP to any port $PORTA_KES proto tcp"
+    fi
 }
 
 resumo() {
@@ -149,7 +157,7 @@ Aplicação preparada. Próximos passos (ver docs/RUNBOOKS.md):
   8. AMBIENTE=$AMBIENTE ./primeiro-sync.sh e, em seguida, o sync normal da API.
   9. Aplicar a rota do ArgoCD: kubectl apply -f environments/uniplus-prd/argocd-ingressroute.yaml
   10. Sincronizar as demais Applications.
-Porta $PORTA_KES liberada para $INFRA_IP (KES, usada pelo MinIO).
+Porta $PORTA_KES liberada para a VM de dados (KES, usada pelo MinIO).
 RESUMO
 }
 

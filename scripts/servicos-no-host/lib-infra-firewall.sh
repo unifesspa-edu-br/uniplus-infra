@@ -13,11 +13,28 @@ step_firewall() {
         log_warn "ufw inativo: ligue-o, liberando antes o SSH, e rode de novo."
         return 0
     fi
+    [[ -n "$APP_IP" ]] || { log_error "Informe APP_IP para configurar o firewall."; return 2; }
     for porta in "${PORTAS_INFRA[@]}"; do
-        run "sudo ufw allow from $APP_IP to any port $porta proto tcp"
+        if $DRY_RUN; then
+            echo "[DRY-RUN] firewall: porta $porta liberada para a VM de aplicação"
+        else
+            run "sudo ufw allow from $APP_IP to any port $porta proto tcp"
+        fi
     done
-    run "sudo ufw allow from $AUTOMACAO_IP to any port 5432 proto tcp"
+    if [[ -n "$AUTOMACAO_IP" ]]; then
+        if $DRY_RUN; then
+            echo "[DRY-RUN] firewall: PostgreSQL liberado para a VM de automação"
+        else
+            run "sudo ufw allow from $AUTOMACAO_IP to any port 5432 proto tcp"
+        fi
+    elif $DRY_RUN; then
+        echo "[DRY-RUN] firewall: sem regra para a VM de automação"
+    fi
     if [[ -n "$KEYCLOAK_INSTITUCIONAL_IP" ]]; then
-        run "sudo ufw allow from $KEYCLOAK_INSTITUCIONAL_IP to any port 5432 proto tcp"
+        if $DRY_RUN; then
+            echo "[DRY-RUN] firewall: PostgreSQL liberado para o Keycloak institucional"
+        else
+            run "sudo ufw allow from $KEYCLOAK_INSTITUCIONAL_IP to any port 5432 proto tcp"
+        fi
     fi
 }

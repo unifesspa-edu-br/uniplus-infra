@@ -75,12 +75,13 @@ Infraestrutura configurada. Próximos passos:
   1. Na VM de aplicação: AMBIENTE=$AMBIENTE ./bootstrap-app.sh, abrir o Vault e rodar AMBIENTE=$AMBIENTE ./configurar-vault.sh.
   2. Aqui, com o Vault aberto: AMBIENTE=$AMBIENTE ./semear-vault.sh, AMBIENTE=$AMBIENTE ./provisionar-bancos.sh,
      AMBIENTE=$AMBIENTE ./provisionar-kafka.sh, AMBIENTE=$AMBIENTE ./provisionar-verificacao.sh e AMBIENTE=$AMBIENTE ./provisionar-rabbitmq.sh.
-Portas abertas só para ${APP_IP}: ${PORTAS_INFRA[*]}.
+Portas abertas só para a VM de aplicação: ${PORTAS_INFRA[*]}.
 RESUMO
 }
 
 analisar_argumentos "$@"
 exigir_usuario_comum
+exigir_dados_infra
 desligar_swap
 exigir_par_tls
 garantir_docker

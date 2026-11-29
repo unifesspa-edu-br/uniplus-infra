@@ -132,7 +132,7 @@ trap limpar_temporarios EXIT
 # Gera a política do acervo a partir do modelo versionado, com a origem informada.
 gerar_politica_do_acervo() {
     [[ "$ACERVO_PUBLICO_ORIGEM" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}/[0-9]{1,2}$ ]] || {
-        log_error "Informe ACERVO_PUBLICO_ORIGEM (CIDR IPv4, ex.: 10.0.0.5/32) ou ACERVO_PUBLICO_POLICY_FILE."
+        log_error "Informe ACERVO_PUBLICO_ORIGEM (CIDR IPv4) ou ACERVO_PUBLICO_POLICY_FILE."
         exit 1
     }
     politica_gerada=$(mktemp)
@@ -154,7 +154,7 @@ run() {
     fi
 }
 
-log_info "DATA_HOST_IP=$DATA_HOST_IP DATA_BASE=$DATA_BASE DRY_RUN=$DRY_RUN"
+log_info "DATA_BASE=$DATA_BASE DRY_RUN=$DRY_RUN"
 
 # A política do acervo é conferida antes de qualquer mudança no host: um arquivo
 # ausente, ou que conceda mais que leitura de objeto, aborta aqui — e não depois
@@ -335,11 +335,11 @@ EOF
         -v "$ACERVO_PUBLICO_POLICY_FILE:/politicas/acervo-publico.policy.json:ro" \
         "$MC_IMAGE" \
         anonymous set-json /politicas/acervo-publico.policy.json "uniplus/$ACERVO_PUBLICO_BUCKET"
-    log_info "Política anônima em vigor em $ACERVO_PUBLICO_BUCKET:"
+    log_info "Conferindo a política anônima em $ACERVO_PUBLICO_BUCKET..."
     sudo docker run --rm --network host \
         --env-file "$mc_env_file" \
         "$MC_IMAGE" \
-        anonymous get-json "uniplus/$ACERVO_PUBLICO_BUCKET"
+        anonymous get-json "uniplus/$ACERVO_PUBLICO_BUCKET" >/dev/null
     sudo shred -u "$mc_env_file" 2>/dev/null || sudo rm -f "$mc_env_file"
     mc_env_file=""
     log_success "Buckets baseline prontos (keycloak-backups, loki-chunks, tempo-traces, app-uploads, uniplus-storage)."

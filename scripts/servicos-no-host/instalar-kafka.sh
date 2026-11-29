@@ -73,7 +73,7 @@ if [[ -n "$KAFKA_TLS_CERT" ]]; then
     kafka_ident_line="ssl.endpoint.identification.algorithm=https"
 fi
 
-log_info "DATA_HOST_IP=$DATA_HOST_IP KAFKA_PUBLIC_HOST=$KAFKA_PUBLIC_HOST DATA_BASE=$DATA_BASE DRY_RUN=$DRY_RUN"
+log_info "DATA_BASE=$DATA_BASE DRY_RUN=$DRY_RUN"
 # Dados em 1000:1000; certs e config em 755 root:root (o uid 1000 precisa
 # atravessá-los; cada arquivo tem modo próprio, mais restrito).
 run "sudo mkdir -p $DATA_BASE/kafka/data $CERTS_DIR $CONFIG_DIR"
@@ -143,7 +143,7 @@ elif [[ -n "$KAFKA_TLS_CERT" ]]; then
     sudo chmod 600 "$CERTS_DIR/server.pem"
     log_success "Certificado instalado em $CERTS_DIR/."
 else
-    log_info "Gerando cert self-signed PEM (10 anos, SAN: $DATA_HOST_IP + localhost)..."
+    log_info "Gerando cert self-signed PEM (10 anos, SAN: DATA_HOST_IP e localhost)..."
     ssl_cnf="$CERTS_DIR/openssl.cnf"
     sudo tee "$ssl_cnf" >/dev/null <<CNF
 [req]

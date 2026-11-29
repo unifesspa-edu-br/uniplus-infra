@@ -104,6 +104,15 @@ O `--platform linux/amd64` evita um import truncado no containerd.
 
 ### 2.4 Bootstrap (ordem)
 
+Em `AMBIENTE=hml`, o preparo da VM de dados exige `INFRA_FQDN`, `INFRA_IP`, `APP_IP` e
+`AUTOMACAO_IP`. Se não houver VM de automação, declare `AUTOMACAO_IP=` vazio:
+
+```bash
+AMBIENTE=hml INFRA_FQDN="<nome-da-vm-de-dados>" INFRA_IP="<endereco-da-vm-de-dados>" \
+  APP_IP="<endereco-da-vm-de-aplicacao>" AUTOMACAO_IP= \
+  ./scripts/servicos-no-host/bootstrap-infra.sh --dry-run
+```
+
 1. **Infra:** `scripts/servicos-no-host/bootstrap-infra.sh` na `uniplus-prod-infra`. Sobe os cinco
    serviços só com TLS (portas sem TLS desligadas) e libera as portas para a VM de aplicação.
 2. **App:** `scripts/servicos-no-host/bootstrap-app.sh` na `uniplus-prod-app`. Instala K3s,
@@ -238,7 +247,7 @@ dispensa backup e alta disponibilidade. Se ela cair, só a implantação em prod
    homologação, agenda a limpeza semanal das imagens e registra o runner: executor Docker não
    privilegiado, um job por vez, sem o socket do Docker nos jobs.
 3. **Depois de trocar as chaves de host:** atualizar o `known_hosts` de quem acessa a VM
-   (`ssh-keygen -R 200.139.48.114`) e conferir a impressão digital que o script mostra no fim.
+   (`ssh-keygen -R "$IP_DA_VM"`, com `IP_DA_VM` trocado pelo endereço da VM) e conferir a impressão digital que o script mostra no fim.
 4. **Conferir:** o runner aparece *online* no projeto de implantação.
 5. **Trocar a versão do runner:** mudar `RUNNER_VERSAO` no script e reexecutá-lo só sem implantação
    em andamento no pipeline, porque a atualização do pacote reinicia o serviço e interromperia o job.
