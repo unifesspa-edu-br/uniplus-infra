@@ -38,12 +38,12 @@ Use `make help` para a lista atualizada.
 
 ## Operações
 
-Os scripts rodam nas VMs, aceitam `--dry-run` e leem `AMBIENTE` (`prd` por padrão):
+Os scripts rodam nas VMs, aceitam `--dry-run` e exigem `AMBIENTE=prd` ou `AMBIENTE=hml`:
 
 ```bash
-./scripts/servicos-no-host/bootstrap-infra.sh [--dry-run]
-./scripts/servicos-no-host/bootstrap-app.sh [--dry-run]
-./scripts/servicos-no-host/bootstrap-automacao.sh [--dry-run] < arquivo-com-o-token-do-runner
+AMBIENTE=prd ./scripts/servicos-no-host/bootstrap-infra.sh [--dry-run]
+AMBIENTE=prd ./scripts/servicos-no-host/bootstrap-app.sh [--dry-run]
+AMBIENTE=prd ./scripts/servicos-no-host/bootstrap-automacao.sh [--dry-run] < arquivo-com-o-token-do-runner
 ```
 
 Sempre rodar `--dry-run` antes em mudanças nos scripts. A ordem completa está em `docs/RUNBOOKS.md`.

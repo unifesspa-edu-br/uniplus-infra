@@ -18,7 +18,7 @@
 # Rodar na VM de dados, com o Vault aberto, antes de ligar os charts de
 # observabilidade (docs/RUNBOOKS.md, seção de observabilidade).
 #
-# Uso: [AMBIENTE=hml INFRA_FQDN=<nome da VM de dados>] ./provisionar-observabilidade.sh [--dry-run]
+# Uso: AMBIENTE=prd ./provisionar-observabilidade.sh [--dry-run]
 #
 # Variáveis (as de lib-comum.sh valem aqui; fora de produção, INFRA_FQDN é
 # obrigatório):
@@ -31,7 +31,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib-comum.sh"
 
 mostrar_uso() {
-    echo "Uso: $0 [--dry-run]"
+    echo "Uso: AMBIENTE=prd $0 [--dry-run]"
 }
 
 MC_IMAGE="${MC_IMAGE:-quay.io/minio/mc:latest}"

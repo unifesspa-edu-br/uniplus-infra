@@ -15,7 +15,7 @@
 #
 # O caminho é `<sistema>/<caminho interno>`, com sistema uniplus, geo ou plataforma:
 # `uniplus/postgres` é o segredo `postgres` do KV `uniplus-<ambiente>` (AMBIENTE,
-# prd por padrão). O mapa completo está em docs/vault-caminhos.md.
+# obrigatório). O mapa completo está em docs/vault-caminhos.md.
 #   vault_api <método> <caminho> [json]  chamada crua em /v1/<caminho> (ver abaixo)
 #
 # O Vault serve TLS com o certificado do domínio, e toda chamada valida a cadeia
@@ -29,7 +29,10 @@
 # Não faz `set -e`/`trap` próprios: o script que o carrega cria o tmpdir e chama
 # `vault_desconectar` no seu trap de saída.
 
-AMBIENTE="${AMBIENTE:-prd}"
+if ! declare -F recusar_valores_de_producao >/dev/null; then
+    # shellcheck source=lib-comum.sh
+    source "$(dirname "${BASH_SOURCE[0]}")/lib-comum.sh"
+fi
 VAULT_NAMESPACE="${VAULT_NAMESPACE:-vault}"
 VAULT_POD="${VAULT_POD:-platform-vault-0}"
 VAULT_LOCAL_PORT="${VAULT_LOCAL_PORT:-18200}"

@@ -4,7 +4,7 @@
 # duas VMs, uma de cada vez, com o mesmo par.
 #
 # Uso:
-#   ./renovar-certificado.sh --vm=app|infra --cert=bundle.crt --key=chave.key [--dry-run]
+#   AMBIENTE=prd ./renovar-certificado.sh --vm=app|infra --cert=bundle.crt --key=chave.key [--dry-run]
 #
 # Na VM de aplicação, atualiza o Secret TLS nos namespaces (o Traefik recarrega
 # sozinho), manda o Vault reler o certificado do listener (SIGHUP, sem reiniciar: um
@@ -29,7 +29,7 @@ KAFKA_CERTS_DIR="/etc/uniplus-kafka/certs"
 UNIDADES_INFRA=(uniplus-postgres uniplus-redis uniplus-minio uniplus-kafka uniplus-rabbitmq)
 
 mostrar_uso() {
-    echo "Uso: $0 --vm=app|infra --cert=bundle.crt --key=chave.key [--dry-run]"
+    echo "Uso: AMBIENTE=prd $0 --vm=app|infra --cert=bundle.crt --key=chave.key [--dry-run]"
 }
 
 analisar_renovacao() {
@@ -201,6 +201,7 @@ renovar_infra() {
 
 analisar_renovacao "$@"
 exigir_usuario_comum
+exigir_infra_fqdn
 validar_par
 guardar_e_instalar
 if [[ "$VM" == app ]]; then

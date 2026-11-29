@@ -14,9 +14,9 @@
 #     é usado.
 #
 # Uso (na VM de infraestrutura, com o ROOT_TOKEN do Vault no ambiente ou pedido no terminal):
-#   provisionar-kafka.sh [--dry-run] [provisionar]   cria o que falta
-#   provisionar-kafka.sh ca                          grava só o CA do broker no Vault
-#   provisionar-kafka.sh verificar                   prova o que a ACL permite e recusa
+#   AMBIENTE=prd ./provisionar-kafka.sh [--dry-run] [provisionar]   cria o que falta
+#   AMBIENTE=prd ./provisionar-kafka.sh ca                          grava só o CA do broker no Vault
+#   AMBIENTE=prd ./provisionar-kafka.sh verificar                   prova o que a ACL permite e recusa
 #
 # `provisionar` é idempotente: a senha existente no Vault é reaproveitada, o
 # usuário e as configurações do tópico são reaplicados. `verificar` usa um
@@ -52,7 +52,7 @@ CA_CRT="${CA_CRT:-/etc/uniplus-kafka/certs/ca.crt}"
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
 
 mostrar_uso() {
-    echo "Uso: $0 [--dry-run] [provisionar|ca|verificar]"
+    echo "Uso: AMBIENTE=prd $0 [--dry-run] [provisionar|ca|verificar]"
 }
 
 acao=provisionar
@@ -65,6 +65,7 @@ for arg in "$@"; do
 done
 analisar_argumentos "${resto[@]}"
 exigir_usuario_comum
+exigir_infra_fqdn
 if $DRY_RUN; then
     echo "[DRY-RUN] $acao o tópico, o usuário SCRAM e o CA no Vault, com bootstrap $BOOTSTRAP"
     exit 0

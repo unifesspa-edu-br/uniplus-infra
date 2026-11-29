@@ -19,11 +19,13 @@
 # com validação do certificado, pelo nome KES_HOST, na porta 7373.
 # Idempotente. Reinicia o MinIO só quando a configuração do KES/CORS/audit muda.
 #
+# Uso: AMBIENTE=prd ./provisionar-arquivos-candidato.sh [--dry-run]
+#
 # Variáveis (as de lib-comum.sh valem aqui):
 #   KES_HOST                nome do KES (default: FQDN da VM de aplicação)
 #   MINIO_TLS_DIR           diretório do certificado do MinIO (default $DATA_BASE/minio/tls)
 #   VAULT_URL               ver lib-vault.sh
-#   ORIGEM_WEB              origem do web para o CORS (default https://uniplus.unifesspa.edu.br)
+#   ORIGEM_WEB              origem do web para o CORS (obrigatória em hml)
 #   AUDIT_WEBHOOK_ENDPOINT  URL do coletor de logs que recebe o audit do MinIO.
 #                           Vazio = audit NÃO configurado (o script avisa no fim).
 #   AUDIT_WEBHOOK_TOKEN     token de autenticação do coletor (opcional)
@@ -34,11 +36,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib-comum.sh"
 
 mostrar_uso() {
-    echo "Uso: $0 [--dry-run]"
+    echo "Uso: AMBIENTE=prd $0 [--dry-run]"
 }
 
 analisar_argumentos "$@"
 exigir_usuario_comum
+exigir_infra_fqdn
+exigir_variavel INFRA_IP "endereço da VM de dados"
+exigir_app_fqdn
+exigir_variavel ORIGEM_WEB "origem do web"
 if $DRY_RUN; then
     echo "[DRY-RUN] provisionaria o KES, os buckets e os usuários do MinIO"
     exit 0
@@ -46,8 +52,6 @@ fi
 
 definir_url_do_vault
 HOST_IP="$INFRA_IP"
-ORIGEM_WEB="${ORIGEM_WEB:-https://uniplus.unifesspa.edu.br}"
-exigir_app_fqdn
 KES_HOST="${KES_HOST:-$APP_FQDN}"
 MINIO_HOST="$INFRA_FQDN"
 MINIO_SCHEME=https

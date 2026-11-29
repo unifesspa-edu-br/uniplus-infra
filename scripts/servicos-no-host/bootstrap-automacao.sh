@@ -5,7 +5,7 @@
 # aplicação nem dados.
 #
 # Uso:
-#   ./bootstrap-automacao.sh [--dry-run] < arquivo-com-o-token-do-runner
+#   AMBIENTE=prd ./bootstrap-automacao.sh [--dry-run] < arquivo-com-o-token-do-runner
 #
 # O token de autenticação do runner (glrt-...) é criado no GitLab, no projeto de
 # implantação, e chega pela entrada padrão, nunca por argumento. Sem token, a VM é
@@ -19,6 +19,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib-comum.sh
 source "$SCRIPT_DIR/lib-comum.sh"
 
+if [[ "$AMBIENTE" != prd ]]; then
+    log_error "bootstrap-automacao.sh só prepara AMBIENTE=prd."
+    exit 2
+fi
+
 GITLAB_URL="https://gitlab.unifesspa.edu.br"
 RUNNER_NOME="uniplus-prd"
 # Mesma versão do runner de homologação.
@@ -31,7 +36,7 @@ ORIGENS_SSH=(200.139.48.0/25 192.168.90.0/24)
 MARCA_DO_TEMPLATE="ubuntu-template"
 
 mostrar_uso() {
-    echo "Uso: $0 [--dry-run] < arquivo-com-o-token-do-runner"
+    echo "Uso: AMBIENTE=prd $0 [--dry-run] < arquivo-com-o-token-do-runner"
 }
 
 # Chaves de host e machine-id copiados do template repetem a identidade de outras

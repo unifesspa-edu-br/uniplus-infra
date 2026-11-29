@@ -43,8 +43,9 @@ _roteiro_no_conteiner() {
     [[ "$modo" != admin ]] || montagens+=(-v "$ADMIN_PROPERTIES:/tmp/admin.properties:ro")
     sudo docker run --rm -i --network host \
         -v "$CA_CRT:/etc/uniplus-kafka/certs/ca.crt:ro" \
-        -v "$ROTEIROS_KAFKA/$roteiro:/tmp/roteiro.sh:ro" "${montagens[@]}" \
-        -e "BOOTSTRAP=$BOOTSTRAP" -e "USUARIO=$USUARIO" "${envs[@]}" \
+        -v "$ROTEIROS_KAFKA/$roteiro:/tmp/roteiro.sh:ro" \
+        -v "$ROTEIROS_KAFKA/../lib-ambiente.sh:/tmp/lib-ambiente.sh:ro" "${montagens[@]}" \
+        -e "AMBIENTE=$AMBIENTE" -e "BOOTSTRAP=$BOOTSTRAP" -e "USUARIO=$USUARIO" "${envs[@]}" \
         --entrypoint sh "$KAFKA_IMAGE" /tmp/roteiro.sh
 }
 

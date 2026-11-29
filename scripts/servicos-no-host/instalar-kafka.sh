@@ -12,7 +12,7 @@
 # não preserva hífens em nomes de listener (SCRAM-SHA-512).
 #
 # Uso:
-#   ./instalar-kafka.sh [--dry-run]
+#   AMBIENTE=prd ./instalar-kafka.sh [--dry-run]
 #
 # Variáveis de ambiente:
 #   DATA_HOST_IP   IPv4 privado a bindar (default: auto-detectado via `ip route get`)
@@ -34,7 +34,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib-comum.sh"
 
 mostrar_uso() {
-    echo "Uso: $0 [--dry-run]"
+    echo "Uso: AMBIENTE=prd $0 [--dry-run]"
 }
 
 analisar_argumentos "$@"
@@ -45,9 +45,11 @@ if [[ -z "${DATA_HOST_IP:-}" ]] && command -v ip &>/dev/null; then
     DATA_HOST_IP=$(ip route get 8.8.8.8 2>/dev/null | awk '{for(i=1;i<=NF;i++) if ($i=="src") print $(i+1); exit}')
 fi
 if [[ -z "${DATA_HOST_IP:-}" ]]; then
-    echo "ERRO: não consegui auto-detectar DATA_HOST_IP (comando 'ip' ausente ou 'ip route get' sem resultado). Defina explicitamente: DATA_HOST_IP=x.x.x.x $0" >&2
+    echo "ERRO: não consegui auto-detectar DATA_HOST_IP (comando 'ip' ausente ou 'ip route get' sem resultado). Defina explicitamente: AMBIENTE=$AMBIENTE DATA_HOST_IP=ENDERECO_DA_VM $0" >&2
     exit 1
 fi
+
+recusar_valores_de_producao
 
 CREDS_FILE="$DATA_BASE/kafka/.bootstrap-creds"
 CERTS_DIR="/etc/uniplus-kafka/certs"

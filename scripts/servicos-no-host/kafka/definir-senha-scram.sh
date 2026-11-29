@@ -10,6 +10,13 @@
 # Variáveis: BOOTSTRAP, USUARIO. Pede /tmp/admin.properties (credencial do administrador).
 set -eu
 
+diretorio_ambiente=$(dirname "$0")
+if [ ! -f "$diretorio_ambiente/lib-ambiente.sh" ]; then
+    diretorio_ambiente="$diretorio_ambiente/.."
+fi
+# shellcheck source=lib-ambiente.sh
+. "$diretorio_ambiente/lib-ambiente.sh"
+
 umask 077
 read -r SENHA_DO_USUARIO
 printf 'SCRAM-SHA-512=password=%s\n' "$SENHA_DO_USUARIO" >/tmp/scram.properties

@@ -8,7 +8,7 @@ O Vault tem um KV v2 por sistema e ambiente. Cada KV é lido por uma `ClusterSec
 | Geo | `geo-<amb>` | `geo` | `geo` |
 | Plataforma | `plataforma-<amb>` | `plataforma` | namespaces de plataforma do ambiente (`kes`, `kafka-ui`, `redis-ui`, `apicurio-registry`, `keycloak-replica`, `observability-*`) |
 
-Os charts guardam só o nome da store e o caminho interno (sem KV nem prefixo). Os scripts de `scripts/servicos-no-host/` recebem `<sistema>/<caminho interno>` e resolvem o KV pelo `AMBIENTE` (`prd` por padrão).
+Os charts guardam só o nome da store e o caminho interno (sem KV nem prefixo). Os scripts de `scripts/servicos-no-host/` recebem `<sistema>/<caminho interno>` e resolvem o KV pelo `AMBIENTE` obrigatório (`prd` ou `hml`).
 
 ## Observabilidade
 

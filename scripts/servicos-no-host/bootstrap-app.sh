@@ -6,7 +6,7 @@
 # cuja credencial e aplicação são manuais (ver os próximos passos ao final).
 #
 # Uso:
-#   ./bootstrap-app.sh [--dry-run]
+#   AMBIENTE=prd ./bootstrap-app.sh [--dry-run]
 #
 # Pré-requisitos: Ubuntu 24.04, usuário com sudo sem senha (não root) e o par do
 # certificado curinga em /etc/uniplus/tls. Sem Docker: o K3s usa containerd.
@@ -30,7 +30,7 @@ VAULT_SERVICE="${VAULT_SERVICE:-platform-vault}"
 VAULT_NAMESPACE="${VAULT_NAMESPACE:-vault}"
 
 mostrar_uso() {
-    echo "Uso: $0 [--dry-run]"
+    echo "Uso: AMBIENTE=prd $0 [--dry-run]"
 }
 
 step_k3s() {
@@ -141,12 +141,12 @@ Aplicação preparada. Próximos passos (ver docs/RUNBOOKS.md):
   3. Sincronizar, na ordem, storage, traefik, external-secrets e vault pelo ArgoCD. Dentro do
      cluster, $NOME_DO_VAULT resolve para o Service do Vault (CoreDNS, coredns-custom).
   4. Inicializar e abrir o Vault (Shamir 5/3), fora dos scripts.
-  5. configurar-vault.sh (mount, auth e role do External Secrets). Guardar o token do passo 1
+  5. AMBIENTE=$AMBIENTE ./configurar-vault.sh (mount, auth e role do External Secrets). Guardar o token do passo 1
      em plataforma-prd/gitlab/uniplus-deploy.
-  6. Na VM de infraestrutura: semear-vault.sh, provisionar-bancos.sh, provisionar-kafka.sh,
-     provisionar-verificacao.sh e provisionar-rabbitmq.sh.
+  6. Na VM de infraestrutura: AMBIENTE=$AMBIENTE ./semear-vault.sh, AMBIENTE=$AMBIENTE ./provisionar-bancos.sh, AMBIENTE=$AMBIENTE ./provisionar-kafka.sh,
+     AMBIENTE=$AMBIENTE ./provisionar-verificacao.sh e AMBIENTE=$AMBIENTE ./provisionar-rabbitmq.sh.
   7. Gravar no Vault o que vem de fora: SMTP e os clients do Keycloak.
-  8. primeiro-sync.sh e, em seguida, o sync normal da API.
+  8. AMBIENTE=$AMBIENTE ./primeiro-sync.sh e, em seguida, o sync normal da API.
   9. Aplicar a rota do ArgoCD: kubectl apply -f environments/uniplus-prd/argocd-ingressroute.yaml
   10. Sincronizar as demais Applications.
 Porta $PORTA_KES liberada para $INFRA_IP (KES, usada pelo MinIO).

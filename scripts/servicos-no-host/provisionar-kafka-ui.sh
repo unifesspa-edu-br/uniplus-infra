@@ -23,8 +23,8 @@
 # `verificar` prova esse caminho. Só `Describe` em grupo, para listá-los.
 #
 # Uso (na VM de infraestrutura, com o ROOT_TOKEN do Vault no ambiente ou pedido no terminal):
-#   provisionar-kafka-ui.sh [--dry-run] [provisionar]   cria o que falta
-#   provisionar-kafka-ui.sh [--dry-run] verificar       prova o que a credencial permite e recusa
+#   AMBIENTE=prd ./provisionar-kafka-ui.sh [--dry-run] [provisionar]   cria o que falta
+#   AMBIENTE=prd ./provisionar-kafka-ui.sh [--dry-run] verificar       prova o que a credencial permite e recusa
 #
 # `provisionar` é idempotente: a senha existente no Vault é reaproveitada; o
 # usuário e as ACLs são reaplicados e o CA é regravado se mudou. `verificar` cria um
@@ -56,7 +56,7 @@ ADMIN_PROPERTIES="$DATA_BASE/kafka/admin.properties"
 CA_CRT="${CA_CRT:-/etc/uniplus-kafka/certs/ca.crt}"
 
 mostrar_uso() {
-    echo "Uso: $0 [--dry-run] [provisionar|verificar]"
+    echo "Uso: AMBIENTE=prd $0 [--dry-run] [provisionar|verificar]"
 }
 
 acao=provisionar

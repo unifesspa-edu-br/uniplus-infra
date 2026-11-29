@@ -3,41 +3,34 @@
 # com `source`, nunca executado. Cada script que o carrega define DRY_RUN antes
 # de chamar `run`, e analisa os argumentos com `analisar_argumentos`.
 
-# Ambiente: prd (padrão) ou hml. Nomeia o cluster no ArgoCD (uniplus-<ambiente>) e
-# os KVs do Vault (<sistema>-<ambiente>). Os endereços das VMs vêm das variáveis abaixo.
-AMBIENTE="${AMBIENTE:-prd}"
-APP_IP="${APP_IP:-200.139.48.121}"
-INFRA_IP="${INFRA_IP:-200.139.48.122}"
-# VM de automação: só o role de backup alcança o PostgreSQL a partir dela.
-AUTOMACAO_IP="${AUTOMACAO_IP:-200.139.48.114}"
-ROLE_BACKUP="${ROLE_BACKUP:-uniplus_backup}"
-# Servidor do Keycloak institucional: em produção, o banco dele vive no PostgreSQL
-# da VM de infraestrutura e só o role `keycloak` entra de lá, no banco `keycloak`.
-# Vazio fora de produção.
+# shellcheck source=lib-ambiente.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib-ambiente.sh"
+
 if [[ "$AMBIENTE" == prd ]]; then
-    KEYCLOAK_INSTITUCIONAL_IP="${KEYCLOAK_INSTITUCIONAL_IP:-200.139.48.23}"
+    APP_IP="${APP_IP:-$PRD_APP_IP}"
+    INFRA_IP="${INFRA_IP:-$PRD_INFRA_IP}"
+    AUTOMACAO_IP="${AUTOMACAO_IP:-$PRD_AUTOMACAO_IP}"
+    KEYCLOAK_INSTITUCIONAL_IP="${KEYCLOAK_INSTITUCIONAL_IP:-$PRD_KEYCLOAK_INSTITUCIONAL_IP}"
+    INFRA_FQDN="${INFRA_FQDN:-$PRD_INFRA_FQDN}"
+    APP_FQDN="${APP_FQDN:-$PRD_APP_FQDN}"
+    NOME_DO_VAULT="${NOME_DO_VAULT:-$PRD_NOME_DO_VAULT}"
+    ORIGEM_WEB="${ORIGEM_WEB:-$PRD_ORIGEM_WEB}"
 else
+    APP_IP="${APP_IP:-}"
+    INFRA_IP="${INFRA_IP:-}"
+    AUTOMACAO_IP="${AUTOMACAO_IP:-}"
     KEYCLOAK_INSTITUCIONAL_IP="${KEYCLOAK_INSTITUCIONAL_IP:-}"
+    INFRA_FQDN="${INFRA_FQDN:-}"
+    APP_FQDN="${APP_FQDN:-}"
+    NOME_DO_VAULT="${NOME_DO_VAULT:-}"
+    ORIGEM_WEB="${ORIGEM_WEB:-}"
 fi
-INFRA_FQDN_INFORMADO="${INFRA_FQDN:-}"
-INFRA_FQDN="${INFRA_FQDN:-uniplus-prod-infra.unifesspa.edu.br}"
-# Origem das conexões da aplicação aos serviços de dados. Com as duas VMs, é o
-# IP da VM de aplicação; num host só, os pods chegam com o IP da rede de pods.
-APP_CIDR="${APP_CIDR:-$APP_IP/32}"
+APP_CIDR="${APP_CIDR:-${APP_IP:+$APP_IP/32}}"
+ROLE_BACKUP="${ROLE_BACKUP:-uniplus_backup}"
 DATA_BASE="${DATA_BASE:-/var/lib/uniplus}"
 TLS_DIR="${TLS_DIR:-/etc/uniplus/tls}"
 TLS_KEY="$TLS_DIR/unifesspa.edu.br.key"
 TLS_BUNDLE="$TLS_DIR/unifesspa.edu.br-bundle.crt"
-# Nomes do ambiente: o do Vault (rota do Traefik, certificado do domínio) e o da VM
-# de aplicação (K3s, KES). Em produção são fixos; em outro ambiente precisam ser
-# informados, para que um script de HML nunca alcance produção por omissão.
-if [[ "$AMBIENTE" == prd ]]; then
-    NOME_DO_VAULT="${NOME_DO_VAULT:-uniplus-vault.unifesspa.edu.br}"
-    APP_FQDN="${APP_FQDN:-uniplus-prod-app.unifesspa.edu.br}"
-else
-    NOME_DO_VAULT="${NOME_DO_VAULT:-}"
-    APP_FQDN="${APP_FQDN:-}"
-fi
 DRY_RUN=false
 
 log_info()    { echo "[INFO] $*"; }
@@ -45,10 +38,13 @@ log_success() { echo "[ OK ] $*"; }
 log_warn()    { echo "[WARN] $*"; }
 log_error()   { echo "[ERRO] $*" >&2; }
 
-case "$AMBIENTE" in
-    prd|hml) ;;
-    *) log_error "AMBIENTE inválido: '$AMBIENTE' (use prd ou hml)."; exit 2 ;;
-esac
+exigir_variavel() {
+    local nome="$1" descricao="$2"
+    [[ -n "${!nome}" ]] || {
+        log_error "Informe $nome ($descricao de AMBIENTE=$AMBIENTE)."
+        exit 2
+    }
+}
 
 # Define VAULT_URL só quando a variável não existe. Vazio definido de propósito é
 # respeitado e significa "usar o port-forward do host do cluster" (lib-vault.sh).
@@ -64,21 +60,8 @@ definir_url_do_vault() {
     export VAULT_URL="https://$NOME_DO_VAULT"
 }
 
-exigir_app_fqdn() {
-    [[ -n "$APP_FQDN" ]] || {
-        log_error "Informe APP_FQDN (nome da VM de aplicação de AMBIENTE=$AMBIENTE)."
-        exit 2
-    }
-}
-
-# O padrão de INFRA_FQDN é o da produção; fora dela o nome precisa ser informado,
-# para que um script de HML nunca alcance os serviços de dados de produção.
-exigir_infra_fqdn() {
-    [[ "$AMBIENTE" == prd || -n "$INFRA_FQDN_INFORMADO" ]] || {
-        log_error "Informe INFRA_FQDN (nome da VM de dados de AMBIENTE=$AMBIENTE)."
-        exit 2
-    }
-}
+exigir_app_fqdn() { exigir_variavel APP_FQDN "nome da VM de aplicação"; }
+exigir_infra_fqdn() { exigir_variavel INFRA_FQDN "nome da VM de dados"; }
 
 # Executa o comando, ou só o mostra em --dry-run.
 run() {

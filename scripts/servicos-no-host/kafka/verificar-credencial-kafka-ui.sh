@@ -9,6 +9,13 @@
 # (tópico de teste com uma mensagem, criado pelo chamador) e MENSAGEM_DE_TESTE.
 set -u
 
+diretorio_ambiente=$(dirname "$0")
+if [ ! -f "$diretorio_ambiente/lib-ambiente.sh" ]; then
+    diretorio_ambiente="$diretorio_ambiente/.."
+fi
+# shellcheck source=lib-ambiente.sh
+. "$diretorio_ambiente/lib-ambiente.sh"
+
 umask 077
 read -r SENHA_DO_USUARIO
 CLIENTE=/tmp/cliente.properties
