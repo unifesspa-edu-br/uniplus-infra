@@ -15,16 +15,19 @@ POSTGRES_CONFIG_DIR="$DATA_BASE/postgres/config"
 # A primeira linha que casa decide: as do Keycloak vêm antes da regra da aplicação,
 # para que um APP_CIDR mais largo não abra a ele os outros bancos.
 hba_postgres() {
-    printf '%s\n' \
-        'local all all trust' \
-        "hostssl all ${ROLE_BACKUP} ${AUTOMACAO_IP}/32 scram-sha-256" \
-        "host all ${ROLE_BACKUP} all reject"
+    printf '%s\n' 'local all all trust'
+    if [[ -n "$AUTOMACAO_IP" ]]; then
+        echo "hostssl all ${ROLE_BACKUP} ${AUTOMACAO_IP}/32 scram-sha-256"
+    fi
+    echo "host all ${ROLE_BACKUP} all reject"
     if [[ -n "$KEYCLOAK_INSTITUCIONAL_IP" ]]; then
         printf '%s\n' \
             "hostssl keycloak keycloak ${KEYCLOAK_INSTITUCIONAL_IP}/32 scram-sha-256" \
             "host all all ${KEYCLOAK_INSTITUCIONAL_IP}/32 reject"
     fi
-    echo "hostssl all all ${APP_CIDR} scram-sha-256"
+    if [[ -n "$APP_CIDR" ]]; then
+        echo "hostssl all all ${APP_CIDR} scram-sha-256"
+    fi
 }
 
 unidade_postgres() {
@@ -74,6 +77,13 @@ step_postgres() {
     run "sudo mkdir -p $DATA_BASE/postgres/data"
     run "sudo chown 70:70 $DATA_BASE/postgres/data"
     run "sudo install -d -m 755 $POSTGRES_CONFIG_DIR"
+    if $DRY_RUN; then
+        if [[ -n "$AUTOMACAO_IP" ]]; then
+            echo "[DRY-RUN] PostgreSQL: acesso de backup para a VM de automação"
+        else
+            echo "[DRY-RUN] PostgreSQL: sem acesso para a VM de automação"
+        fi
+    fi
     hba_postgres | gravar_arquivo_root "$POSTGRES_CONFIG_DIR/pg_hba.conf" 644
     instalar_par_tls "$POSTGRES_TLS_DIR" "$POSTGRES_UID"
 

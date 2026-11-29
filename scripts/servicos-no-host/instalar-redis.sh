@@ -87,7 +87,7 @@ run() {
     fi
 }
 
-log_info "DATA_HOST_IP=$DATA_HOST_IP DATA_BASE=$DATA_BASE DRY_RUN=$DRY_RUN"
+log_info "DATA_BASE=$DATA_BASE DRY_RUN=$DRY_RUN"
 
 # Diretórios: data dir 999:1000 mode 750 (uid do redis:8-alpine/8.6.3-alpine);
 # conf dir 755 root:root (precisa ser traversável pelo uid 999 pós-drop de
