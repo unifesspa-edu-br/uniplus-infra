@@ -140,6 +140,21 @@ spec:
         - protocol: TCP
           port: {{ .Values.uniplusApiHost.networkPolicy.schemaRegistryPort }}
     {{- end }}
+    {{- with .Values.uniplusApiHost.networkPolicy.schemaRegistryInterno }}
+    {{- if .namespace }}
+    # Registro de esquemas do cluster, chamado pelo Service (sem Traefik).
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .namespace | quote }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ .appName | quote }}
+      ports:
+        - protocol: TCP
+          port: {{ .port }}
+    {{- end }}
+    {{- end }}
     {{- with .Values.uniplusApiHost.networkPolicy.geo }}
     {{- if .namespace }}
     # Geo do cluster — conferência do endereço do candidato (uniplus-api#1865).

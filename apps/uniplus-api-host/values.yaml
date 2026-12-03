@@ -474,6 +474,12 @@ uniplusApiHost:
     oidcIssuerPort: 443
     schemaRegistryCIDR: ""
     schemaRegistryPort: 443
+    # Registro de esquemas dentro do cluster, pelo Service. namespace vazio =
+    # sem regra.
+    schemaRegistryInterno:
+      namespace: ""
+      appName: apicurio-registry
+      port: 8080
     otelCollectorNamespace: observability-otelcol
     vaultNamespace: vault
     vaultPort: 8200
