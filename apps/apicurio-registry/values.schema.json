@@ -135,6 +135,18 @@
           "properties": {
             "enabled": { "type": "boolean" },
             "traefikNamespace": { "type": "string" },
+            "clientesInternos": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["namespace", "appName"],
+                "additionalProperties": false,
+                "properties": {
+                  "namespace": { "type": "string", "minLength": 1 },
+                  "appName": { "type": "string", "minLength": 1 }
+                }
+              }
+            },
             "monitoringNamespace": { "type": "string" },
             "dataHostCIDR": { "type": "string" },
             "dataHostPort": { "type": "integer" },

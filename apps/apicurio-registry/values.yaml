@@ -134,6 +134,10 @@ apicurioRegistry:
   networkPolicy:
     enabled: true
     traefikNamespace: traefik
+    # Clientes do cluster autorizados a chamar o registro direto pelo Service
+    # (porta 8080), além do Traefik. Cada item: {namespace, appName}. Vazio =
+    # nenhuma entrada extra.
+    clientesInternos: []
     monitoringNamespace: observability-prometheus
     # CIDR da subnet privada VCN onde o Postgres data-host vive. Mesmo
     # CIDR usado pelo keycloak-replica (storage compartilhado).
