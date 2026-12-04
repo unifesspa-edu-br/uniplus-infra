@@ -122,7 +122,7 @@ YAML
 }
 
 step_firewall() {
-    if ! $DRY_RUN && ! sudo ufw status | grep -q '^Status: active'; then
+    if ! $DRY_RUN && ! sudo ufw status | grep '^Status: active' >/dev/null; then
         log_warn "ufw inativo: ligue-o, liberando antes SSH, 80 e 443, e rode de novo."
         return 0
     fi

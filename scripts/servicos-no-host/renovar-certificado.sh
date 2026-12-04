@@ -58,9 +58,9 @@ validar_par() {
     [[ "$pub_cert" == "$pub_chave" ]] || { log_error "A chave não corresponde ao certificado."; exit 1; }
     openssl x509 -in "$NOVO_CERT" -noout -checkend 86400 >/dev/null \
         || { log_error "O certificado expira em menos de um dia."; exit 1; }
-    openssl x509 -in "$NOVO_CERT" -noout -checkhost "$INFRA_FQDN" | grep -q 'does match' \
+    openssl x509 -in "$NOVO_CERT" -noout -checkhost "$INFRA_FQDN" | grep 'does match' >/dev/null \
         || { log_error "O certificado não cobre $INFRA_FQDN."; exit 1; }
-    [[ -z "$NOME_DO_VAULT" ]] || openssl x509 -in "$NOVO_CERT" -noout -checkhost "$NOME_DO_VAULT" | grep -q 'does match' \
+    [[ -z "$NOME_DO_VAULT" ]] || openssl x509 -in "$NOVO_CERT" -noout -checkhost "$NOME_DO_VAULT" | grep 'does match' >/dev/null \
         || { log_error "O certificado não cobre $NOME_DO_VAULT."; exit 1; }
 }
 
