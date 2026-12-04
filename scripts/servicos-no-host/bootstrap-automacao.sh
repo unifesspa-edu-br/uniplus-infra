@@ -120,7 +120,7 @@ step_firewall() {
     done < <(regras_desejadas)
     while read -r regra; do
         [[ "$regra" == ufw\ * ]] || continue
-        regras_desejadas | grep -qxF "$regra" && continue
+        regras_desejadas | grep -xF "$regra" >/dev/null && continue
         if [[ "$regra" == "ufw route "* ]]; then
             run "sudo ufw route delete ${regra#ufw route }"
         else

@@ -88,7 +88,7 @@ step_postgres() {
     instalar_par_tls "$POSTGRES_TLS_DIR" "$POSTGRES_UID"
 
     if ! $DRY_RUN && ! sudo test -f "$creds_file" \
-        && sudo find "$DATA_BASE/postgres/data" -name PG_VERSION -print -quit 2>/dev/null | grep -q .; then
+        && sudo find "$DATA_BASE/postgres/data" -name PG_VERSION -print -quit 2>/dev/null | grep . >/dev/null; then
         log_error "$creds_file ausente, mas o cluster já existe; restaure a senha a partir do Vault."
         exit 1
     fi

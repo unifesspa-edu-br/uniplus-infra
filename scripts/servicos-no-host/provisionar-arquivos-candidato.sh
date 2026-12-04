@@ -207,9 +207,9 @@ for bucket in "$BUCKET_ENVIO" "$BUCKET_DEFINITIVO"; do
     log "Bucket $bucket (privado, SSE-KMS padrão)"
     mc mb --ignore-existing "uniplus/$bucket"
     mc encrypt set sse-kms "$KEY_NAME" "uniplus/$bucket"
-    mc encrypt info "uniplus/$bucket" | grep -q "$KEY_NAME" || falha "$bucket sem a cifra padrão $KEY_NAME"
+    mc encrypt info "uniplus/$bucket" | grep "$KEY_NAME" >/dev/null || falha "$bucket sem a cifra padrão $KEY_NAME"
     # Bucket recém-criado já é privado; falha se alguém abriu política anônima.
-    if mc anonymous get "uniplus/$bucket" | grep -qiE 'public|download|upload'; then
+    if mc anonymous get "uniplus/$bucket" | grep -iE 'public|download|upload' >/dev/null; then
         falha "$bucket tem política anônima"
     fi
 done
@@ -240,7 +240,7 @@ mc admin policy create uniplus arquivos-candidato-verificador /politicas/arquivo
 # `user add` é idempotente (reaplica a senha do Vault); o attach só quando falta.
 mc_sh 'mc admin user add uniplus "$API_ACCESS" "$API_SECRET" && mc admin user add uniplus "$VER_ACCESS" "$VER_SECRET"'
 tem_politica() {
-    mc admin user info uniplus "$1" --json | grep -q "\"policyName\":\"[^\"]*$2"
+    mc admin user info uniplus "$1" --json | grep "\"policyName\":\"[^\"]*$2" >/dev/null
 }
 anexar() {
     tem_politica "$1" "$2" || mc admin policy attach uniplus "$2" --user "$1"

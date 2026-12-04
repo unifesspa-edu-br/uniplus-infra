@@ -115,7 +115,7 @@ mc_sh() {
 }
 
 tem_politica() {
-    mc admin user info uniplus "$1" --json | grep -q "\"policyName\":\"[^\"]*$2"
+    mc admin user info uniplus "$1" --json | grep "\"policyName\":\"[^\"]*$2" >/dev/null
 }
 
 # Bucket, política e usuário. `user add` é idempotente e reaplica a senha do

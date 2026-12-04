@@ -234,7 +234,7 @@ verificar() {
     echo "$resultado"
 
     # O tópico descartável não pode sobrar, passe ou não a verificação.
-    if kafka_admin kafka-topics.sh --list | grep -qx "$descartavel"; then
+    if kafka_admin kafka-topics.sh --list | grep -x "$descartavel" >/dev/null; then
         kafka_admin kafka-topics.sh --delete --topic "$descartavel"
         falha "a credencial criou o tópico $descartavel (apagado): tem mais permissão do que deveria"
     fi

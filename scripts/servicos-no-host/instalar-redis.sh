@@ -219,7 +219,7 @@ else
     attempts=0
     until sudo docker exec -i uniplus-redis sh -c \
             "read -r PW; REDISCLI_AUTH=\"\$PW\" redis-cli $redis_cli_tls ping" \
-            <<<"$pw" 2>/dev/null | grep -q PONG; do
+            <<<"$pw" 2>/dev/null | grep PONG >/dev/null; do
         attempts=$(( attempts + 1 ))
         if (( attempts >= 12 )); then
             log_error "Redis não respondeu PONG em 60s. Ver: sudo journalctl -u uniplus-redis -n 50"

@@ -9,7 +9,7 @@ PORTAS_INFRA=(5432 6379 9000 9092 5671 15671)
 step_firewall() {
     log_info "Conferindo as regras do firewall da VM de infraestrutura..."
     local porta
-    if ! $DRY_RUN && ! sudo ufw status | grep -q '^Status: active'; then
+    if ! $DRY_RUN && ! sudo ufw status | grep '^Status: active' >/dev/null; then
         log_warn "ufw inativo: ligue-o, liberando antes o SSH, e rode de novo."
         return 0
     fi
