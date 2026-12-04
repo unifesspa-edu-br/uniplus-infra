@@ -12,6 +12,10 @@
   vazio, assumimos co-locação com o OIDC issuer e usamos oidcIssuerCIDR
   como fallback (default: via Traefik na VM de aplicação).
 
+  $hasSrInterno: o registry é chamado pelo Service do cluster
+  (schemaRegistryInterno.namespace preenchido). Conta como rota própria do
+  registry, como um CIDR dedicado: não depende do IP do OIDC issuer.
+
   $srNeedsIssuerCIDR: a regra ipBlock=oidcIssuerCIDR ainda é necessária
   para Schema Registry em 2 casos:
     1. Co-locação (hasSrCIDR=false) — registry alcançável pelo IP do issuer.
@@ -19,19 +23,22 @@
        Keycloak (mesmo IP do issuer), independente do CIDR dedicado do
        registry para chamadas Confluent-compat.
   Só dispensamos oidcIssuerCIDR quando SR usa Basic/None E tem CIDR
-  dedicado (rota Confluent-compat 100% no registry, sem token endpoint).
+  dedicado ou rota interna (rota Confluent-compat 100% no registry, sem
+  token endpoint).
 */}}
 {{- $srEnabled := ne .Values.uniplusApiHost.schemaRegistry.url "" -}}
 {{- $hasSrCIDR := ne .Values.uniplusApiHost.networkPolicy.schemaRegistryCIDR "" -}}
+{{- $hasSrInterno := ne .Values.uniplusApiHost.networkPolicy.schemaRegistryInterno.namespace "" -}}
+{{- $hasSrRota := or $hasSrCIDR $hasSrInterno -}}
 {{- $srOAuth := eq .Values.uniplusApiHost.schemaRegistry.authType "OAuthBearer" -}}
-{{- $srNeedsIssuerCIDR := and $srEnabled (or (not $hasSrCIDR) $srOAuth) -}}
+{{- $srNeedsIssuerCIDR := and $srEnabled (or (not $hasSrRota) $srOAuth) -}}
 {{- if and .Values.uniplusApiHost.oidc.enabled (not .Values.uniplusApiHost.networkPolicy.oidcIssuerCIDR) -}}
 {{- fail "uniplusApiHost.networkPolicy.oidcIssuerCIDR é obrigatório quando oidc.enabled=true (egress HTTPS para o issuer Keycloak / JWKS validation)." -}}
 {{- end -}}
 {{- if and $srNeedsIssuerCIDR (not .Values.uniplusApiHost.networkPolicy.oidcIssuerCIDR) -}}
 {{- fail "uniplusApiHost.networkPolicy.oidcIssuerCIDR é obrigatório quando schemaRegistry.url está populado E (schemaRegistryCIDR vazio OU authType=OAuthBearer) — o egress 443 do registry co-localizado OU do oauth.tokenEndpoint precisa alcançar o IP do issuer." -}}
 {{- end -}}
-{{- if and $srEnabled (not .Values.uniplusApiHost.networkPolicy.oidcIssuerCIDR) (not $hasSrCIDR) -}}
+{{- if and $srEnabled (not .Values.uniplusApiHost.networkPolicy.oidcIssuerCIDR) (not $hasSrRota) -}}
 {{- fail "uniplusApiHost.networkPolicy.oidcIssuerCIDR OU schemaRegistryCIDR é obrigatório quando schemaRegistry.url está populado (egress HTTPS para o Apicurio Registry). No ambiente de nó único os 2 subdomínios resolvem para o mesmo IP — basta oidcIssuerCIDR; em environments com IPs distintos, definir schemaRegistryCIDR." -}}
 {{- end -}}
 apiVersion: networking.k8s.io/v1
