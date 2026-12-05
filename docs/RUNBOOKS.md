@@ -357,6 +357,33 @@ produção o Traefik alcança o MinIO por outra máquina e a origem da conexão 
 só, é a rede de pods). Quem precisar de outra regra informa `ACERVO_PUBLICO_POLICY_FILE`, que vale como está. Um `GET` anônimo
 direto em `uniplus-prod-infra.unifesspa.edu.br:9000` a partir de outro IP é recusado.
 
+### 6.1 Arquivos dos modelos de documento
+
+- Os arquivos ficam no bucket `uniplus-acervo-publico`, em
+  `configuracao/modelos-documento/{modeloId}/arquivos/{arquivoId}/{hash}.{ext}` (ADR-0132 do
+  uniplus-api, emenda 3). O prefixo novo não exigiu mudança: a política já permite somente
+  `s3:GetObject` em `uniplus-acervo-publico/*`, sem `s3:ListBucket`, restrito à rede da borda (o Traefik, ponto de entrada público)
+  (em HML, `10.42.0.0/16`); a rota `/acervo/<chave>` atende qualquer chave do bucket.
+- Em HML, em 05/12/2026, um arquivo fictício de cada formato (PDF, DOCX, XLSX, ODT e ODS),
+  removido ao fim, retornou 200 na leitura anônima pela borda, com conteúdo igual ao enviado,
+  tipo de conteúdo correspondente, `Cache-Control: public, max-age=31536000, immutable` e
+  `X-Content-Type-Options: nosniff`; HEAD retornou os mesmos cabeçalhos e status. PUT, POST,
+  DELETE e PATCH pela borda retornaram 404 sem gravar. A leitura direta pela porta de dados,
+  fora da origem permitida, retornou 403. A listagem anônima da raiz, com `?list-type=2` e com
+  `?prefix=configuracao/modelos-documento/`, pela borda e direto na porta 9000 do MinIO, retornou 403 sem
+  listar objetos; a porta de dados com nome próprio (`uniplus-arquivos-hml.unifesspa.edu.br`) recusou o bucket do acervo com 404.
+- A API grava `Content-Disposition` ao copiar o arquivo; a borda não altera esse cabeçalho. Na
+  API v0.81.0, PDF é gravado como `inline` (abre no navegador) e os demais como `attachment`
+  (baixam). Para sempre baixar o PDF do modelo, a API precisa gravar `attachment` nesse prefixo;
+  a alteração está em tratamento na API (uniplus-api#3438).
+- Em HML, a API usa `AcervoPublico__EnderecoBase=https://uniplus-hml.unifesspa.edu.br/acervo` e
+  `AcervoPublico__Bucket=uniplus-acervo-publico`, iguais aos do repositório de implantação; o
+  endereço seguido da chave responde 200.
+- Em HML, a rota da borda não tem limite de taxa nem cache para nenhum arquivo do acervo; atos e modelos
+  passam pelos mesmos dois tratamentos: reescrita do caminho e limpeza de cabeçalhos. Isso é
+  tratado em uniplus-infra#591.
+- PRD ainda não foi conferido; os mesmos passos, com `https://uniplus-acervo.unifesspa.edu.br` e origem `200.139.48.121/32`, só ocorrerão após aprovação da conferência de HML e ordem expressa do líder técnico.
+
 ## 7. Observabilidade
 
 Os cinco charts de `platform/observability/` (Prometheus, Loki, Tempo, OTel Collector e Grafana)
