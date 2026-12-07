@@ -33,7 +33,7 @@
   "refreshTokenMaxReuse": 0,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
-  "bruteForceProtected": true,
+  "bruteForceProtected": {{ .Values.keycloak.realmImport.bruteForceProtected | toJson }},
   "permanentLockout": false,
   "maxTemporaryLockouts": 0,
   "bruteForceStrategy": "MULTIPLE",

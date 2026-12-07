@@ -92,9 +92,11 @@
         "realmImport": {
           "type": "object",
           "additionalProperties": false,
+          "required": ["bruteForceProtected"],
           "properties": {
             "enabled": { "type": "boolean" },
             "realmName": { "type": "string" },
+            "bruteForceProtected": { "type": "boolean" },
             "portalClient": {
               "type": "object",
               "additionalProperties": false,
