@@ -54,6 +54,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Chart `keycloak-replica` (0.3.10) permite configurar por ambiente a proteção contra força bruta do realm, ligada por padrão.
 - ADR-019: as Applications das aplicações comparam pelo cliente no ArgoCD (anotação `ServerSideDiff=false` no repositório de implantação), para que a remoção de campos em chart apareça na comparação. Nota em `docs/RUNBOOKS.md` e comentário em `bootstrap-app.sh`. Issue #850.
 - Chart `uniplus-web`: `runtimeConfig.oidc.periodoMaximoDaSessaoEmSegundos` (obrigatório, maior que zero, padrão 36000) no `runtime-config.json` dos 4 apps (chart 0.4.0). A verificação `make periodo-da-sessao-do-web-teste`, também na CI, falha quando o valor difere do `ssoSessionMaxLifespan` do realm exportado. Issue #851.
 - Charts `uniplus-api-host`, `uniplus-api-portal`, `unifesspa-geo-api` e `uniplus-web` aceitam o digest da imagem (`<chave>.image.digest`; no web, `uniplusWeb.apps.<app>.digest`). Preenchido, a imagem é puxada por `tag@sha256:…`, e o que roda deixa de depender de a tag continuar apontando para a mesma imagem no GHCR: o ambiente executa exatamente a imagem conferida antes. Vazio, nada muda. Um valor que não seja `sha256:` com 64 dígitos hexadecimais falha no render. Versões dos charts: api-host 0.2.0, api-portal 0.2.0, geo-api 0.2.0, web 0.3.0.

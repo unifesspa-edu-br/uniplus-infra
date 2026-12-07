@@ -95,6 +95,9 @@ keycloak:
   realmImport:
     enabled: true
     realmName: uniplus
+    # Ambientes só com dados de teste podem desligar para evitar bloqueio
+    # da mesma pessoa em testes automatizados.
+    bruteForceProtected: true
     # Client OIDC do portal — secret real chega via env var
     # `UNIPLUS_PORTAL_CLIENT_SECRET` (ExternalSecret), substituído no
     # JSON via placeholder `${VAR}` suportado pelo Keycloak.
