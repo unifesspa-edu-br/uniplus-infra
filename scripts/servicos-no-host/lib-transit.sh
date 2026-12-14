@@ -19,6 +19,7 @@ CHAVES_AES_UNIPLUS=(
     uniplus-selecao-sensiveis-aesgcm
     uniplus-discentes-identificadores-aesgcm
     uniplus-idempotency-aesgcm
+    uniplus-email-aesgcm
 )
 CHAVES_HMAC_UNIPLUS=(
     uniplus-selecao-identificadores-hmac

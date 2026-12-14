@@ -105,7 +105,7 @@ Um mount Transit por sistema e ambiente. O mount genérico `transit/` deixa de e
 
 | Mount | Chaves | Quem usa | Operações |
 |---|---|---|---|
-| `uniplus-<amb>-transit` | `uniplus-selecao-identificadores-aesgcm`, `uniplus-selecao-sensiveis-aesgcm`, `uniplus-discentes-identificadores-aesgcm`, `uniplus-idempotency-aesgcm` | `uniplus-api-host` (namespace `uniplus`) | `encrypt`, `decrypt` |
+| `uniplus-<amb>-transit` | `uniplus-selecao-identificadores-aesgcm`, `uniplus-selecao-sensiveis-aesgcm`, `uniplus-discentes-identificadores-aesgcm`, `uniplus-idempotency-aesgcm`, `uniplus-email-aesgcm` | `uniplus-api-host` (namespace `uniplus`) | `encrypt`, `decrypt` |
 | `uniplus-<amb>-transit` | `uniplus-selecao-identificadores-hmac`, `uniplus-selecao-sensiveis-hmac`, `instalacao-codigo` | `uniplus-api-host` | `hmac` (e `hmac/<chave>/<algoritmo>`) |
 | `geo-<amb>-transit` | `geo-idempotency-aesgcm`, `geo-cursor-aesgcm` | `unifesspa-geo-api` (namespace `geo`) | `encrypt`, `decrypt` |
 | `plataforma-<amb>-transit` | `uniplus-kes-kek` | KES (namespace `kes`) | `encrypt`, `decrypt` |

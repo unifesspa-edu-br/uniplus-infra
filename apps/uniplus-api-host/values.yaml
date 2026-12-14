@@ -113,7 +113,7 @@ uniplusApiHost:
   # Cifragem (UniPlus:Encryption). Default Provider=local exige LocalKey via
   # env/Secret (dev e CI). Com Provider=vault a API usa o Transit do próprio sistema:
   # vaultAddress é `https://<nome público do Vault>:8200`, vaultTransitMount é
-  # `uniplus-<amb>-transit` e kubernetesRole é `uniplus-api-host`. O mount, as 7
+  # `uniplus-<amb>-transit` e kubernetesRole é `uniplus-api-host`. O mount, as 8
   # chaves, a política e a role vêm de scripts/servicos-no-host/configurar-vault.sh.
   encryption:
     provider: local
