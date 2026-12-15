@@ -20,10 +20,13 @@ CHAVES_AES_UNIPLUS=(
     uniplus-discentes-identificadores-aesgcm
     uniplus-idempotency-aesgcm
     uniplus-email-aesgcm
+    uniplus-configuracao-identificadores-aesgcm
+    uniplus-configuracao-contatos-aesgcm
 )
 CHAVES_HMAC_UNIPLUS=(
     uniplus-selecao-identificadores-hmac
     uniplus-selecao-sensiveis-hmac
+    uniplus-configuracao-identificadores-hmac
     instalacao-codigo
 )
 CHAVES_AES_GEO=(geo-idempotency-aesgcm geo-cursor-aesgcm)
