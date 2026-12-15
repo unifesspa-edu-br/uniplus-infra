@@ -601,3 +601,31 @@ Repetir a instalação responde `422 instalacao.ja_ha_gestor`: é o esperado.
 | `503 registro_de_acesso.falha_ao_gravar` depois de instalar | O tópico `autorizacao_registros_de_acesso` não existe no Kafka do ambiente. |
 
 Os códigos completos levam o prefixo `uniplus.autorizacao.`.
+
+## Revisão mensal da imagem do gerador de PDF
+
+O Chromium embutido no Gotenberg é alvo frequente de falhas de segurança.
+Todo mês, consulte as [versões do Gotenberg](https://github.com/gotenberg/gotenberg/releases)
+e os avisos de segurança, escolha a versão corrigida e confira a variante
+`chromium` no [registro de imagens](https://hub.docker.com/r/gotenberg/gotenberg/tags).
+
+1. Obtenha o digest da variante escolhida no registro e confirme que corresponde
+   à versão e às arquiteturas do cluster. Atualize `gotenbergPdf.image.digest`
+   em `apps/gotenberg-pdf/values.yaml` e `appVersion` em seu `Chart.yaml`.
+   Revise as opções da nova versão e passe pelo fluxo normal de revisão e
+   implantação, primeiro em homologação.
+2. Após implantar, confira a saúde pela API ou a partir de um pod autorizado:
+   `curl -fsS http://gotenberg-pdf.uniplus.svc.cluster.local:3000/health`.
+3. No mesmo pod autorizado, envie um HTML simples e confira o PDF gerado:
+
+   ```sh
+   printf '<html><body>Teste PDF</body></html>' > index.html
+   curl -fsS -F files=@index.html \
+     http://gotenberg-pdf.uniplus.svc.cluster.local:3000/forms/chromium/convert/html \
+     -o teste.pdf
+   file teste.pdf
+   ```
+
+   Confira que o resultado é um PDF válido e que seu conteúdo está correto.
+   Se falhar, investigue os logs e reverta ao digest anterior pelo fluxo de
+   implantação. Repita as verificações após a reversão.
