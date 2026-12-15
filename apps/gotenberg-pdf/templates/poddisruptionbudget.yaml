@@ -1,0 +1,13 @@
+{{- if .Values.gotenbergPdf.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "gotenbergPdf.fullname" . }}
+  labels:
+    {{- include "gotenbergPdf.labels" . | nindent 4 }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      {{- include "gotenbergPdf.selectorLabels" . | nindent 6 }}
+{{- end }}
