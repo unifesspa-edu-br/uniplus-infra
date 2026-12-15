@@ -186,7 +186,7 @@ spec:
               kubernetes.io/metadata.name: {{ .namespace }}
           podSelector:
             matchLabels:
-              app.kubernetes.io/name: gotenberg-pdf
+              app.kubernetes.io/name: gerador-pdf
       ports:
         - protocol: TCP
           port: {{ .port }}

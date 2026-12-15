@@ -1,14 +1,14 @@
-# gotenberg-pdf
+# gerador-pdf
 
 Serviço interno que converte HTML em PDF com o Chromium do Gotenberg. O chart
-vem desligado; use `gotenbergPdf.enabled: true` para habilitá-lo. O Service
-interno tem endereço `gotenberg-pdf.<namespace>.svc.cluster.local:3000`.
+vem desligado; use `geradorPdf.enabled: true` para habilitá-lo. O Service
+interno tem endereço `gerador-pdf.<namespace>.svc.cluster.local:3000`.
 São duas réplicas, sem autoescala, com pelo menos uma disponível durante
 interrupções voluntárias. A imagem 9.10.3 está fixada por digest.
 
 A política de rede aceita entrada somente dos pods da API no namespace
 `uniplus` e não permite saída, inclusive DNS. O seletor é configurável em
-`gotenbergPdf.networkPolicy.clientPodSelector` e deve ser conferido contra
+`geradorPdf.networkPolicy.clientPodSelector` e deve ser conferido contra
 `apps/uniplus-api-host`: o valor padrão do chart da API é
 `app.kubernetes.io/name: uniplus-api-host`, mas `nameOverride` pode alterá-lo.
 A proteção depende de um provedor de rede que aplique NetworkPolicy; outras

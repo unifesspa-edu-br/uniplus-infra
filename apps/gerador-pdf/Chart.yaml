@@ -1,5 +1,5 @@
 apiVersion: v2
-name: gotenberg-pdf
+name: gerador-pdf
 description: Serviço interno de geração de PDF com Chromium
 type: application
 version: 0.1.0
