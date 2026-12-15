@@ -610,18 +610,18 @@ e os avisos de segurança, escolha a versão corrigida e confira a variante
 `chromium` no [registro de imagens](https://hub.docker.com/r/gotenberg/gotenberg/tags).
 
 1. Obtenha o digest da variante escolhida no registro e confirme que corresponde
-   à versão e às arquiteturas do cluster. Atualize `gotenbergPdf.image.digest`
-   em `apps/gotenberg-pdf/values.yaml` e `appVersion` em seu `Chart.yaml`.
+   à versão e às arquiteturas do cluster. Atualize `geradorPdf.image.digest`
+   em `apps/gerador-pdf/values.yaml` e `appVersion` em seu `Chart.yaml`.
    Revise as opções da nova versão e passe pelo fluxo normal de revisão e
    implantação, primeiro em homologação.
 2. Após implantar, confira a saúde pela API ou a partir de um pod autorizado:
-   `curl -fsS http://gotenberg-pdf.uniplus.svc.cluster.local:3000/health`.
+   `curl -fsS http://gerador-pdf.uniplus.svc.cluster.local:3000/health`.
 3. No mesmo pod autorizado, envie um HTML simples e confira o PDF gerado:
 
    ```sh
    printf '<html><body>Teste PDF</body></html>' > index.html
    curl -fsS -F files=@index.html \
-     http://gotenberg-pdf.uniplus.svc.cluster.local:3000/forms/chromium/convert/html \
+     http://gerador-pdf.uniplus.svc.cluster.local:3000/forms/chromium/convert/html \
      -o teste.pdf
    file teste.pdf
    ```

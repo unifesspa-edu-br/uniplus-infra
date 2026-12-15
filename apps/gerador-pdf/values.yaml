@@ -2,7 +2,7 @@ commonLabels:
   app.kubernetes.io/part-of: uniplus
   app.kubernetes.io/component: pdf
 
-gotenbergPdf:
+geradorPdf:
   enabled: false
   image:
     repository: gotenberg/gotenberg

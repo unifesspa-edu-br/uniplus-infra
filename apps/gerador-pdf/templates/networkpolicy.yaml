@@ -1,0 +1,27 @@
+{{- if .Values.geradorPdf.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "geradorPdf.fullname" . }}
+  labels:
+    {{- include "geradorPdf.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "geradorPdf.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.geradorPdf.networkPolicy.clientNamespace | quote }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.geradorPdf.networkPolicy.clientPodSelector | nindent 14 }}
+      ports:
+        - port: 3000
+          protocol: TCP
+  egress: []
+{{- end }}

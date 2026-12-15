@@ -1,21 +1,21 @@
-{{- if .Values.gotenbergPdf.enabled }}
+{{- if .Values.geradorPdf.enabled }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "gotenbergPdf.fullname" . }}
+  name: {{ include "geradorPdf.fullname" . }}
   labels:
-    {{- include "gotenbergPdf.labels" . | nindent 4 }}
+    {{- include "geradorPdf.labels" . | nindent 4 }}
 spec:
   replicas: 2
   selector:
     matchLabels:
-      {{- include "gotenbergPdf.selectorLabels" . | nindent 6 }}
+      {{- include "geradorPdf.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "gotenbergPdf.labels" . | nindent 8 }}
+        {{- include "geradorPdf.labels" . | nindent 8 }}
     spec:
-      serviceAccountName: {{ include "gotenbergPdf.serviceAccountName" . }}
+      serviceAccountName: {{ include "geradorPdf.serviceAccountName" . }}
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -31,12 +31,12 @@ spec:
               podAffinityTerm:
                 labelSelector:
                   matchLabels:
-                    {{- include "gotenbergPdf.selectorLabels" . | nindent 20 }}
+                    {{- include "geradorPdf.selectorLabels" . | nindent 20 }}
                 topologyKey: kubernetes.io/hostname
       containers:
-        - name: gotenberg
-          image: "{{ .Values.gotenbergPdf.image.repository }}@{{ .Values.gotenbergPdf.image.digest }}"
-          imagePullPolicy: {{ .Values.gotenbergPdf.image.pullPolicy }}
+        - name: gerador-pdf
+          image: "{{ .Values.geradorPdf.image.repository }}@{{ .Values.geradorPdf.image.digest }}"
+          imagePullPolicy: {{ .Values.geradorPdf.image.pullPolicy }}
           args:
             - gotenberg
             - --api-timeout=180s
@@ -79,7 +79,7 @@ spec:
               port: http
             periodSeconds: 30
           resources:
-            {{- toYaml .Values.gotenbergPdf.resources | nindent 12 }}
+            {{- toYaml .Values.geradorPdf.resources | nindent 12 }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp

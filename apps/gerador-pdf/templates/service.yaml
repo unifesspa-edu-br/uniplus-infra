@@ -1,14 +1,14 @@
-{{- if .Values.gotenbergPdf.enabled }}
+{{- if .Values.geradorPdf.enabled }}
 apiVersion: v1
 kind: Service
 metadata:
-  name: gotenberg-pdf
+  name: gerador-pdf
   labels:
-    {{- include "gotenbergPdf.labels" . | nindent 4 }}
+    {{- include "geradorPdf.labels" . | nindent 4 }}
 spec:
   type: ClusterIP
   selector:
-    {{- include "gotenbergPdf.selectorLabels" . | nindent 4 }}
+    {{- include "geradorPdf.selectorLabels" . | nindent 4 }}
   ports:
     - name: http
       port: 3000
