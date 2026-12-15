@@ -225,6 +225,9 @@ uniplusApiHost:
   autorizacao:
     enderecoDaConfiguracao: https://uniplus.unifesspa.edu.br/configuracao
 
+  conviteDeAssinante:
+    baseUrl: https://uniplus.unifesspa.edu.br/assinantes/aceite
+
   oidc:
     issuerUri: https://keycloak.unifesspa.edu.br/realms/unifesspa
 
