@@ -1,0 +1,26 @@
+commonLabels:
+  app.kubernetes.io/part-of: uniplus
+  app.kubernetes.io/component: pdf
+
+gotenbergPdf:
+  enabled: false
+  image:
+    repository: gotenberg/gotenberg
+    digest: sha256:f339353ebf27d49280c3fe009adf5318c2df19d52abd65d42db0380e79259644
+    pullPolicy: IfNotPresent
+  serviceAccount:
+    create: true
+    name: ""
+  networkPolicy:
+    clientNamespace: uniplus
+    clientPodSelector:
+      app.kubernetes.io/name: uniplus-api-host
+  resources:
+    requests:
+      cpu: "1"
+      memory: 2Gi
+      ephemeral-storage: 1Gi
+    limits:
+      cpu: "4"
+      memory: 4Gi
+      ephemeral-storage: 2Gi

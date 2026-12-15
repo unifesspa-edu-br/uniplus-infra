@@ -1,0 +1,17 @@
+{{- if .Values.gotenbergPdf.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: gotenberg-pdf
+  labels:
+    {{- include "gotenbergPdf.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "gotenbergPdf.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      protocol: TCP
+{{- end }}

@@ -1,0 +1,90 @@
+{{- if .Values.gotenbergPdf.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gotenbergPdf.fullname" . }}
+  labels:
+    {{- include "gotenbergPdf.labels" . | nindent 4 }}
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      {{- include "gotenbergPdf.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "gotenbergPdf.labels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "gotenbergPdf.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    {{- include "gotenbergPdf.selectorLabels" . | nindent 20 }}
+                topologyKey: kubernetes.io/hostname
+      containers:
+        - name: gotenberg
+          image: "{{ .Values.gotenbergPdf.image.repository }}@{{ .Values.gotenbergPdf.image.digest }}"
+          imagePullPolicy: {{ .Values.gotenbergPdf.image.pullPolicy }}
+          args:
+            - gotenberg
+            - --api-timeout=180s
+            - --api-body-limit=16MB
+            - --api-disable-download-from
+            - --api-enable-debug-route=false
+            - --webhook-disable
+            - --chromium-disable-javascript
+            - --chromium-deny-private-ips
+            - --chromium-deny-public-ips
+            - --chromium-max-concurrency=2
+            - --chromium-max-memory=3GB
+            - --chromium-restart-after=100
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            failureThreshold: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+          resources:
+            {{- toYaml .Values.gotenbergPdf.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 2Gi
+{{- end }}
