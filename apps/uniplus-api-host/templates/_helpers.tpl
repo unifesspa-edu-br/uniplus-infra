@@ -284,6 +284,19 @@ indentação do include e produziria itens fora da lista.
 - name: Autorizacao__EnderecoDaConfiguracao
   value: {{ . | quote }}
 {{- end }}
+# === Convite de assinante (Configuracao:ConviteDeAssinante:BaseUrl do uniplus-api) ===
+# A aplicação recusa a partida sem o endereço absoluto da tela de aceite; a mesma
+# regra falha aqui, na geração do chart, em vez de a partida falhar no cluster.
+{{- $conviteBaseUrl := default "" .Values.uniplusApiHost.conviteDeAssinante.baseUrl }}
+{{- if ne .Values.uniplusApiHost.aspnet.environment "Development" }}
+{{- if not (regexMatch "^https://[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*(:[0-9]+)?(/[^?#]*)?$" $conviteBaseUrl) }}
+{{- fail (printf "uniplusApiHost.conviteDeAssinante.baseUrl é obrigatório fora de Development e deve ser URL absoluta https da tela de aceite, sem query nem fragmento (ex.: https://uniplus-hml.unifesspa.edu.br/assinantes/aceite) — recebido %q. Configurar em environments/<env>/values.yaml." $conviteBaseUrl) }}
+{{- end }}
+{{- end }}
+{{- with $conviteBaseUrl }}
+- name: Configuracao__ConviteDeAssinante__BaseUrl
+  value: {{ . | quote }}
+{{- end }}
 {{- if .Values.uniplusApiHost.oidc.enabled }}
 # === OIDC (Auth:* binding — bearer validation apenas; o host não
 # se autentica como client M2M contra nada — Schema Registry/Kafka
