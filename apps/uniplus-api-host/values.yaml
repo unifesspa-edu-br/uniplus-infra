@@ -487,6 +487,10 @@ uniplusApiHost:
     geo:
       namespace: ""             # ex.: geo
       port: 8080
+    # Egress até o serviço de geração de PDF (chart gotenberg-pdf). namespace vazio = sem regra.
+    geradorPdf:
+      namespace: ""             # ex.: uniplus
+      port: 3000
     # Egress até o RabbitMQ (fila de verificação dos arquivos). namespace vazio = sem regra.
     rabbitmq:
       namespace: ""             # ex.: rabbitmq

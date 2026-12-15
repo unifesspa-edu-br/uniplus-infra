@@ -35,8 +35,11 @@ usam `GET /health`.
 
 A versão 9.10.3 não oferece opção para desligar apenas
 `/forms/chromium/convert/url`: `--chromium-disable-routes` também desliga a
-conversão de HTML. Assim, a rota permanece registrada; a política de saída e as
-restrições de endereços impedem o acesso aos destinos de rede. O bloqueio da
-rota em si precisa ser resolvido antes de considerar esse requisito cumprido.
+conversão de HTML. Por isso a rota fica bloqueada, não desligada: as duas
+opções de recusa de endereços (privados e públicos) e a saída de rede vazia
+impedem que ela alcance qualquer destino.
+
+A API só alcança o serviço se o chart dela liberar a saída:
+`uniplusApiHost.networkPolicy.geradorPdf.namespace` (e `port: 3000`).
 
 A revisão mensal da imagem está em [RUNBOOKS](../../docs/RUNBOOKS.md).
