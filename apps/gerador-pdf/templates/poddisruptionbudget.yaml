@@ -6,7 +6,7 @@ metadata:
   labels:
     {{- include "geradorPdf.labels" . | nindent 4 }}
 spec:
-  minAvailable: 1
+  maxUnavailable: 1
   selector:
     matchLabels:
       {{- include "geradorPdf.selectorLabels" . | nindent 6 }}

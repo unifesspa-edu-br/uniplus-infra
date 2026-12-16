@@ -6,7 +6,7 @@ metadata:
   labels:
     {{- include "geradorPdf.labels" . | nindent 4 }}
 spec:
-  replicas: 2
+  replicas: {{ .Values.geradorPdf.replicas }}
   selector:
     matchLabels:
       {{- include "geradorPdf.selectorLabels" . | nindent 6 }}

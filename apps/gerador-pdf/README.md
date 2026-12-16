@@ -3,8 +3,11 @@
 Serviço interno que converte HTML em PDF com o Chromium do Gotenberg. O chart
 vem desligado; use `geradorPdf.enabled: true` para habilitá-lo. O Service
 interno tem endereço `gerador-pdf.<namespace>.svc.cluster.local:3000`.
-São duas réplicas, sem autoescala, com pelo menos uma disponível durante
-interrupções voluntárias. A imagem 9.10.3 está fixada por digest.
+O padrão são duas réplicas (`geradorPdf.replicas`, inteiro maior ou igual a 1),
+sem autoescala. Em interrupções voluntárias, como o esvaziamento de um nó, no
+máximo uma réplica sai por vez; com uma réplica só, o esvaziamento é permitido e
+o serviço fica indisponível até o pod subir em outro nó. A imagem 9.10.3 está
+fixada por digest.
 
 A política de rede aceita entrada somente dos pods da API no namespace
 `uniplus` e não permite saída, inclusive DNS. O seletor é configurável em
