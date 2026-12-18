@@ -274,7 +274,7 @@
     },
     {
       "id": 6,
-      "title": "Envios aceitos e falhas por minuto",
+      "title": "Aceites pelo servidor de e-mail e falhas por minuto",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -301,7 +301,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(uniplus_email_enviados_total{service_namespace=\"uniplus\"}[$__rate_interval])) * 60",
+          "expr": "sum(rate({__name__=~\"uniplus_email_(aceitos|enviados)_total\", service_namespace=\"uniplus\"}[$__rate_interval])) * 60",
           "legendFormat": "aceitos",
           "refId": "A"
         },
@@ -448,7 +448,7 @@
     },
     {
       "id": 9,
-      "title": "Tempo desde o último envio aceito e a última falha",
+      "title": "Tempo desde o último aceite pelo servidor de e-mail e a última falha",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -475,8 +475,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "time() - max(uniplus_email_ultimo_envio_seconds{service_namespace=\"uniplus\"}) and max(uniplus_email_ultimo_envio_seconds{service_namespace=\"uniplus\"}) > 0",
-          "legendFormat": "desde o último envio",
+          "expr": "time() - max({__name__=~\"uniplus_email_ultimo_(aceite|envio)_seconds\", service_namespace=\"uniplus\"}) and max({__name__=~\"uniplus_email_ultimo_(aceite|envio)_seconds\", service_namespace=\"uniplus\"}) > 0",
+          "legendFormat": "desde o último aceite",
           "refId": "A"
         },
         {
@@ -503,7 +503,7 @@
           "sort": "desc"
         }
       },
-      "description": "Aparece só depois do primeiro envio ou da primeira falha (o gauge começa em 0). Envio parado: a falha é mais recente que o envio."
+      "description": "Aparece só depois do primeiro aceite ou da primeira falha (o gauge começa em 0). Envio parado: a falha é mais recente que o aceite."
     },
     {
       "id": 10,
@@ -534,7 +534,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "clamp_max(max_over_time(max(uniplus_email_ultima_falha_seconds{service_namespace=\"uniplus\"})[2h:]) > bool max_over_time(max(uniplus_email_ultimo_envio_seconds{service_namespace=\"uniplus\"})[2h:]), 1)",
+          "expr": "clamp_max(max_over_time(max(uniplus_email_ultima_falha_seconds{service_namespace=\"uniplus\"})[2h:]) > bool max_over_time(max({__name__=~\"uniplus_email_ultimo_(aceite|envio)_seconds\", service_namespace=\"uniplus\"})[2h:]), 1)",
           "legendFormat": "falha mais recente que o aceite",
           "refId": "A"
         }
@@ -553,7 +553,7 @@
           "sort": "desc"
         }
       },
-      "description": "1 = a última falha é posterior ao último envio aceito (janela de 2 horas); o alerta dispara após 15 minutos nessa condição."
+      "description": "1 = a última falha é posterior ao último aceite pelo servidor de e-mail (período de 2 horas); o alerta dispara após 15 minutos nessa condição."
     },
     {
       "id": 11,
