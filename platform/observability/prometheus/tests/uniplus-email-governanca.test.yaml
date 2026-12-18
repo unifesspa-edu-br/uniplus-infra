@@ -11,7 +11,7 @@ tests:
   - name: envio parado dispara 15 minutos depois da primeira falha e persiste
     interval: 1m
     input_series:
-      - series: 'uniplus_email_ultimo_envio_seconds{service_name="uniplus-api-host"}'
+      - series: 'uniplus_email_ultimo_aceite_seconds{service_name="uniplus-api-host"}'
         values: '1000000+0x200'
       - series: 'uniplus_email_ultima_falha_seconds{service_name="uniplus-api-host"}'
         values: '0x10 1000600+0x190'
@@ -26,14 +26,14 @@ tests:
             exp_annotations: &envio_parado
               summary: O servidor de e-mail deixou de aceitar as mensagens do Uni+
               description: >-
-                A última falha de envio é posterior ao último envio aceito há mais de
+                A última falha de envio é posterior ao último aceite pelo servidor de e-mail há mais de
                 15 minutos. Os e-mails (convites, avisos e notificações) não estão
                 saindo.
               o_que_fazer: >-
                 Verificar se o relay SMTP institucional está no ar e se a credencial
                 do segredo smtp no Vault continua válida; consultar as falhas
                 recentes nos logs da uniplus-api-host (tipo transitória ou
-                permanente). O alerta se resolve no primeiro envio aceito.
+                permanente). O alerta se resolve no primeiro aceite pelo servidor de e-mail.
       - eval_time: 120m
         alertname: UniplusEmailEnvioParado
         exp_alerts:
@@ -44,7 +44,7 @@ tests:
   - name: aceite de outra mensagem desfaz o alerta
     interval: 1m
     input_series:
-      - series: 'uniplus_email_ultimo_envio_seconds{service_name="uniplus-api-host"}'
+      - series: 'uniplus_email_ultimo_aceite_seconds{service_name="uniplus-api-host"}'
         values: '1000000+0x60 1004000+0x140'
       - series: 'uniplus_email_ultima_falha_seconds{service_name="uniplus-api-host"}'
         values: '0x10 1000600+0x190'
@@ -58,11 +58,11 @@ tests:
         alertname: UniplusEmailEnvioParado
         exp_alerts: []
 
-  # Instância que nunca enviou: os dois gauges começam em 0.
+  # Instância sem aceite nem falha: os dois gauges começam em 0.
   - name: sem envio desde a partida nao dispara
     interval: 1m
     input_series:
-      - series: 'uniplus_email_ultimo_envio_seconds{service_name="uniplus-api-host"}'
+      - series: 'uniplus_email_ultimo_aceite_seconds{service_name="uniplus-api-host"}'
         values: '0x120'
       - series: 'uniplus_email_ultima_falha_seconds{service_name="uniplus-api-host"}'
         values: '0x120'
@@ -76,11 +76,11 @@ tests:
   - name: reinicio e segunda instancia mantem o alerta ativo
     interval: 1m
     input_series:
-      - series: 'uniplus_email_ultimo_envio_seconds{service_name="uniplus-api-host",instance="a"}'
+      - series: 'uniplus_email_ultimo_aceite_seconds{service_name="uniplus-api-host",instance="a"}'
         values: '1000000+0x60 _x140'
       - series: 'uniplus_email_ultima_falha_seconds{service_name="uniplus-api-host",instance="a"}'
         values: '0x10 1000600+0x50 _x140'
-      - series: 'uniplus_email_ultimo_envio_seconds{service_name="uniplus-api-host",instance="b"}'
+      - series: 'uniplus_email_ultimo_aceite_seconds{service_name="uniplus-api-host",instance="b"}'
         values: '_x61 0x139'
       - series: 'uniplus_email_ultima_falha_seconds{service_name="uniplus-api-host",instance="b"}'
         values: '_x61 0x139'
@@ -90,6 +90,73 @@ tests:
         exp_alerts:
           - exp_labels: {severity: critical, sistema: uniplus}
             exp_annotations: *envio_parado
+
+  - name: nome antigo dispara apos falha e aceite posterior desfaz
+    interval: 1m
+    input_series:
+      - series: 'uniplus_email_ultimo_envio_seconds{instance="a"}'
+        values: '1000000+0x60 1004000+0x50'
+      - series: 'uniplus_email_ultima_falha_seconds{instance="a"}'
+        values: '0x9 1000600+0x100'
+    alert_rule_test:
+      - eval_time: 24m
+        alertname: UniplusEmailEnvioParado
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: UniplusEmailEnvioParado
+        exp_alerts:
+          - exp_labels: {severity: critical, sistema: uniplus}
+            exp_annotations: *envio_parado
+      - eval_time: 62m
+        alertname: UniplusEmailEnvioParado
+        exp_alerts: []
+
+  - name: transicao preserva alerta com zero e aceite novo desfaz
+    interval: 1m
+    input_series:
+      - series: 'uniplus_email_ultimo_envio_seconds{instance="a"}'
+        values: '1000000+0x100'
+      - series: 'uniplus_email_ultimo_aceite_seconds{instance="b"}'
+        values: '_x15 0x45 1004000+0x40'
+      - series: 'uniplus_email_ultima_falha_seconds{instance="a"}'
+        values: '0x10 1000600+0x90'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: UniplusEmailEnvioParado
+        exp_alerts:
+          - exp_labels: {severity: critical, sistema: uniplus}
+            exp_annotations: *envio_parado
+      - eval_time: 62m
+        alertname: UniplusEmailEnvioParado
+        exp_alerts: []
+
+  - name: aceite antigo mais recente que a falha nao e mascarado pelo zero do pod novo
+    interval: 1m
+    input_series:
+      - series: 'uniplus_email_ultimo_envio_seconds{instance="a"}'
+        values: '1001200+0x60'
+      - series: 'uniplus_email_ultimo_aceite_seconds{instance="b"}'
+        values: '0x60'
+      - series: 'uniplus_email_ultima_falha_seconds{instance="a"}'
+        values: '1000600+0x60'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: UniplusEmailEnvioParado
+        exp_alerts: []
+
+  - name: mesmos rotulos preservam aceite antigo mais recente que falha
+    interval: 1m
+    input_series:
+      - series: 'uniplus_email_ultimo_envio_seconds{instance="a"}'
+        values: '1001200+0x60'
+      - series: 'uniplus_email_ultimo_aceite_seconds{instance="a"}'
+        values: '0x60'
+      - series: 'uniplus_email_ultima_falha_seconds{instance="a"}'
+        values: '1000600+0x60'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: UniplusEmailEnvioParado
+        exp_alerts: []
 
   - name: fila sem consumidor dispara apos 10 minutos
     interval: 1m

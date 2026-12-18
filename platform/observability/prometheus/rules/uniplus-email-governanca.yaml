@@ -2,21 +2,25 @@
 #
 # Nomes das séries no Prometheus (medidor da API -> OTLP -> remote write):
 # pontos viram `_`, contadores ganham `_total` e gauges com unidade `s` ganham
-# `_seconds`. Todas as instâncias leem o mesmo banco: gauges se agregam com
-# `max`, contadores com `sum`. Nenhuma série nem anotação carrega dado pessoal.
+# `_seconds`. Os instantes usam `uniplus_email_ultimo_aceite_seconds` e
+# `uniplus_email_ultima_falha_seconds`. Todas as instâncias leem o mesmo
+# banco: gauges se agregam com `max`, contadores com `sum`. Nenhuma série nem
+# anotação carrega dado pessoal.
 # Testes: tests/uniplus-email-governanca.test.yaml (promtool test rules).
 groups:
   - name: uniplus-email
     rules:
       # Os dois gauges guardam instantes (segundos desde a época Unix). O máximo
       # no tempo é o mais recente já visto, sobrevive a reinício e a nova
-      # instância. A janela de 2 h cobre o ciclo inteiro de reenvio (cerca de
-      # 1 h 41 min até as mortas). Sem envio desde a partida, os dois são 0 e o
-      # alerta não dispara.
+      # instância. O período de 2 h cobre o ciclo inteiro de reenvio (cerca de
+      # 1 h 41 min até as mortas). Sem aceite nem falha desde a partida, os dois
+      # são 0 e o alerta não dispara; uma falha sem nenhum aceite dispara.
+      # A produção ainda publica o nome antigo; ambos valem durante a troca de
+      # versão, e o antigo sai quando só a versão nova estiver em execução.
       - alert: UniplusEmailEnvioParado
         expr: |
           max_over_time(max(uniplus_email_ultima_falha_seconds)[2h:])
-            > max_over_time(max(uniplus_email_ultimo_envio_seconds)[2h:])
+            > max_over_time(max({__name__=~"uniplus_email_ultimo_(aceite|envio)_seconds"})[2h:])
         for: 15m
         labels:
           severity: critical
@@ -24,14 +28,14 @@ groups:
         annotations:
           summary: O servidor de e-mail deixou de aceitar as mensagens do Uni+
           description: >-
-            A última falha de envio é posterior ao último envio aceito há mais de
+            A última falha de envio é posterior ao último aceite pelo servidor de e-mail há mais de
             15 minutos. Os e-mails (convites, avisos e notificações) não estão
             saindo.
           o_que_fazer: >-
             Verificar se o relay SMTP institucional está no ar e se a credencial
             do segredo smtp no Vault continua válida; consultar as falhas
             recentes nos logs da uniplus-api-host (tipo transitória ou
-            permanente). O alerta se resolve no primeiro envio aceito.
+            permanente). O alerta se resolve no primeiro aceite pelo servidor de e-mail.
 
       - alert: UniplusEmailFilaSemConsumidor
         expr: max(uniplus_email_fila_atrasadas) > 0

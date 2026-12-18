@@ -44,7 +44,7 @@ platform/observability/prometheus/
 
 | Alerta | Severidade | Condição |
 |---|---|---|
-| `UniplusEmailEnvioParado` | critical | última falha posterior ao último envio aceito (máximo em 2 h), por 15 min |
+| `UniplusEmailEnvioParado` | critical | última falha posterior ao último aceite pelo servidor de e-mail (máximo em 2 h), por 15 min |
 | `UniplusEmailFilaSemConsumidor` | critical | `max(uniplus_email_fila_atrasadas) > 0` por 10 min |
 | `UniplusEmailMensagemMorta` | critical | `max(uniplus_email_mortas) > 0` |
 | `UniplusEmailAmostraVencida` | warning | idade da amostra acima de 15 min |
@@ -54,7 +54,8 @@ platform/observability/prometheus/
 | `UniplusAutorizacaoDivergenciaDaGovernanca` | warning | `max(uniplus_autorizacao_divergencias_da_governanca) > 0` |
 
 Nomes no Prometheus: pontos viram `_`, contadores ganham `_total` e gauges em segundos ganham
-`_seconds`. Para validar as regras (sem binário local):
+`_seconds`. Durante a troca de versão da API, a regra aceita o nome antigo e o novo
+do instante do último aceite. Para validar as regras (sem binário local):
 
 ```bash
 cd platform/observability/prometheus
