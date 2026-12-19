@@ -472,7 +472,9 @@
         "acr",
         "profile",
         "roles",
-        "email"
+        "email",
+        "academico:leitura",
+        "academico:migracao"
       ],
       "protocolMappers": [
         {
@@ -1294,6 +1296,24 @@
           }
         }
       ]
+    },
+    {
+      "name": "academico:leitura",
+      "description": "Consultas na API acadêmica (ofertas de curso, currículos e discentes). Ligado só ao cliente de serviço do Uni+; não é padrão nem opcional do realm.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "academico:migracao",
+      "description": "Importação de discentes pela API acadêmica. Ligado só ao cliente de serviço do Uni+; não é padrão nem opcional do realm.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
     }
   ],
   "defaultDefaultClientScopes": ["role_list", "saml_organization", "profile", "email", "roles", "web-origins", "acr", "basic"],
