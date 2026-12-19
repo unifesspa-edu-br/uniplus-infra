@@ -13,6 +13,7 @@ Procedimentos do ambiente `uniplus-prd`. A decisão da topologia está na [ADR-0
 7. [Observabilidade](#7-observabilidade)
 8. [Diagnóstico](#8-diagnóstico)
 9. [Instalação dos primeiros gestores de acessos](#9-instalação-dos-primeiros-gestores-de-acessos)
+10. [Escopos da API acadêmica no Keycloak institucional](#10-escopos-da-api-acadêmica-no-keycloak-institucional)
 
 ## 1. Rotina
 
@@ -601,6 +602,77 @@ Repetir a instalação responde `422 instalacao.ja_ha_gestor`: é o esperado.
 | `503 registro_de_acesso.falha_ao_gravar` depois de instalar | O tópico `autorizacao_registros_de_acesso` não existe no Kafka do ambiente. |
 
 Os códigos completos levam o prefixo `uniplus.autorizacao.`.
+
+## 10. Escopos da API acadêmica no Keycloak institucional
+
+A API acadêmica exige um token do Keycloak em toda chamada e decide o acesso pelos escopos que vêm na propriedade `scope` do token. Ela não confere o público do token (audiência); por isso o escopo é a única defesa dela, e só o cliente de serviço do Uni+ pode recebê-lo.
+
+- `academico:leitura`: consultas (ofertas de curso, currículos e, depois, discentes).
+- `academico:migracao`: importação de discentes.
+
+**Quem executa:** a administração do Keycloak institucional (realm `unifesspa`, em `keycloak.unifesspa.edu.br`). Este repositório não altera a produção; o passo só é executado quando o líder técnico der a ordem. Antes de começar, faça o backup do realm, como em qualquer mudança nesse Keycloak, e mexa só nos itens abaixo (outros sistemas usam o mesmo realm).
+
+**Homologação (já declarado no repositório):** os dois escopos e a ligação ao cliente estão em `apps/keycloak-replica/files/uniplus-realm.json`. Depois do merge, no pipeline do `uniplus-deploy`, o botão `hml:trocar-revisao-dos-charts` passa o HML para a revisão nova dos charts e o botão `hml:aplicar-configuracao:keycloak-replica` atualiza o componente; ao fim da atualização, o Job do `keycloak-config-cli` (gancho do chart `keycloak-replica`) aplica o arquivo ao realm. Repetir o botão não duplica escopo nem ligação. Nada se faz à mão no console do HML.
+
+### 10.1 Passo na produção
+
+1. No console administrativo do realm `unifesspa`, em **Client scopes**, crie o escopo `academico:leitura` com protocolo **OpenID Connect**, tipo **Nenhum** (nem "Padrão" nem "Opcional") e **Include in token scope** ligado. Repita para `academico:migracao`. Não crie mapeador de audiência nem outro mapeador.
+2. Em **Clients**, abra `uniplus-api-selecao`, aba **Client scopes**, e adicione os dois escopos com o tipo **Default**. Mantenha os escopos que o cliente já tem. Não altere o segredo do cliente.
+3. Não ligue os escopos a nenhum outro cliente nem à lista de escopos padrão ou opcionais do realm. Outro cliente só os recebe com pedido formal.
+
+### 10.2 Conferência por token
+
+O que a API acadêmica recebe é o token de acesso, então a conferência lê a propriedade `scope` de dentro dele (a parte do meio do token, decodificada sem validar a assinatura) e imprime só `azp` (o cliente que pediu o token) e `scope`. O token e o segredo nunca são impressos.
+
+O segredo vem do Vault (`keycloak/uniplus-api-selecao`, propriedade `client_secret`, no KV `uniplus-prd`) ou do arquivo da administração. Ele é lido sem eco e vai ao `curl` pela entrada padrão, para não aparecer na lista de processos nem no histórico do terminal. A função desliga o rastreamento do shell (`set +x`) antes de ler o segredo, porque com o rastreamento ligado (`bash -x`, `set -x`) cada comando é escrito na tela com os valores já substituídos, e o segredo apareceria ali. Ela roda num subshell: as variáveis somem ao fim e o resultado devolvido é o do `curl` ou do Python, nunca o de um comando de limpeza.
+
+```sh
+EMISSOR=https://keycloak.unifesspa.edu.br/realms/unifesspa
+
+conferir_token() (   # $1 = cliente; $2 (opcional) = escopos pedidos na requisição
+  set +x             # rastreamento ligado mostraria o segredo na tela
+  set -o pipefail    # a falha do curl ou do Python vira o resultado da função
+  cliente="$1"; pedido="${2:-}"
+  read -rs -p "Segredo de $cliente: " segredo; echo
+  printf '%s' "$segredo" | curl -sS -X POST "$EMISSOR/protocol/openid-connect/token" \
+    --data-urlencode grant_type=client_credentials \
+    --data-urlencode client_id="$cliente" \
+    --data-urlencode client_secret@- \
+    ${pedido:+--data-urlencode "scope=$pedido"} \
+    | python3 -I -c '
+import base64, json, sys
+try:
+    resposta = json.load(sys.stdin)
+except ValueError:
+    print("resposta ilegível")
+    sys.exit(3)
+if "access_token" not in resposta:
+    print("recusado:", resposta.get("error"))
+    sys.exit(2)
+carga = resposta["access_token"].split(".")[1]
+carga += "=" * (-len(carga) % 4)
+dados = json.loads(base64.urlsafe_b64decode(carga))
+print("azp:", dados.get("azp"))
+print("scope:", dados.get("scope"))
+'
+)
+
+conferir_token uniplus-api-selecao; echo "resultado: $?"
+```
+
+Como ler cada resultado:
+
+- **`resultado: 0`, `scope` com `academico:leitura` e `academico:migracao`:** é o esperado para o `uniplus-api-selecao`. Se faltar um dos dois, a ligação ao cliente não foi feita (passo 2 da seção 10.1).
+- **`resultado: 0`, `scope` sem nenhum dos dois:** é o esperado para qualquer outro cliente, mesmo pedindo os dois escopos. Para o `uniplus-api-selecao`, é falha.
+- **`recusado: invalid_scope` (resultado 2):** quando o outro cliente pede os escopos e o Keycloak recusa o pedido, também vale como «não traz»: o cliente não tem os escopos.
+- **Qualquer outro resultado** (`recusado: invalid_client` ou `unauthorized_client`, que indicam segredo errado ou cliente sem permissão; erro de rede, com a mensagem do `curl`; `resposta ilegível`): a conferência não foi feita. Corrija a causa e repita; não conta como prova.
+
+Para o outro cliente, repita com o segredo dele e os dois escopos no pedido: `conferir_token <outro-cliente> "academico:leitura academico:migracao"`. Se o `scope` do token trouxer qualquer um dos dois, o escopo foi ligado a esse cliente ou ao realm: desfaça a ligação e avise o líder técnico.
+
+Para confirmar que o `uniplus-api-selecao` não perdeu o que já tinha:
+
+- No console, antes do passo 10.1, anote a lista da aba **Client scopes** do cliente e, dentro dela, os mapeadores do escopo dedicado `uniplus-api-selecao-dedicated`. Depois do passo, a lista deve ser a mesma mais os dois escopos novos, e os mapeadores devem estar iguais.
+- Pelo token, confira que o `scope` continua trazendo o que já trazia antes da mudança (por exemplo `email` e `profile`) e que o Geo e o registro de esquemas seguem aceitando o token do cliente.
 
 ## Revisão mensal da imagem do gerador de PDF
 
