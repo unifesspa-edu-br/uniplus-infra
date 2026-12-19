@@ -297,6 +297,29 @@ indentação do include e produziria itens fora da lista.
 - name: Configuracao__ConviteDeAssinante__BaseUrl
   value: {{ . | quote }}
 {{- end }}
+# === Limite de consultas de conta (Selecao:LimiteDeConsultasDeConta do uniplus-api) ===
+# A aplicação não tem padrão no código e recusa a partida sem a quantidade e a duração;
+# o chart só confere que os dois vieram preenchidos, e a faixa de cada um é conferida pela
+# API na subida.
+{{- $selecao := .Values.uniplusApiHost.selecao }}
+{{- if not (kindIs "map" $selecao) }}{{- $selecao = dict }}{{- end }}
+{{- $limiteDeConsultas := dig "limiteDeConsultasDeConta" dict $selecao }}
+{{- if not (kindIs "map" $limiteDeConsultas) }}{{- $limiteDeConsultas = dict }}{{- end }}
+{{- $quantidadeDoLimite := dig "quantidade" "" $limiteDeConsultas }}
+{{- /* O YAML entrega todo número como float64: só o inteiro vira "60"; o fracionado segue como veio, para a API recusar. */}}
+{{- if and (kindIs "float64" $quantidadeDoLimite) (eq $quantidadeDoLimite (float64 (int64 $quantidadeDoLimite))) }}
+{{- $quantidadeDoLimite = printf "%d" (int64 $quantidadeDoLimite) }}
+{{- else }}
+{{- $quantidadeDoLimite = printf "%v" $quantidadeDoLimite }}
+{{- end }}
+{{- $duracaoDoLimite := toString (dig "duracao" "" $limiteDeConsultas) }}
+{{- if or (eq $quantidadeDoLimite "") (eq $duracaoDoLimite "") }}
+{{- fail (printf "uniplusApiHost.selecao.limiteDeConsultasDeConta.quantidade e .duracao são obrigatórios e não podem ficar vazios (quantidade %q, duracao %q). Configurar em environments/<env>/values.yaml." $quantidadeDoLimite $duracaoDoLimite) }}
+{{- end }}
+- name: Selecao__LimiteDeConsultasDeConta__Quantidade
+  value: {{ $quantidadeDoLimite | quote }}
+- name: Selecao__LimiteDeConsultasDeConta__Duracao
+  value: {{ $duracaoDoLimite | quote }}
 {{- if .Values.uniplusApiHost.oidc.enabled }}
 # === OIDC (Auth:* binding — bearer validation apenas; o host não
 # se autentica como client M2M contra nada — Schema Registry/Kafka
