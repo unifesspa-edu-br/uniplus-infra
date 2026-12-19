@@ -258,6 +258,18 @@ uniplusApiHost:
   conviteDeAssinante:
     baseUrl: ""                 # ex.: https://uniplus-hml.unifesspa.edu.br/assinantes/aceite
 
+  # === Limite de consultas de conta pelo CPF na designação das bancas ===
+  # Quantas consultas cada pessoa faz por período e quanto dura o período
+  # (TimeSpan). A API não tem valor padrão no código e falha na subida sem os
+  # dois; o chart só exige que venham preenchidos, e a faixa de cada um (quantidade
+  # de 1 a 1.000.000; duração de mais de zero a no máximo 1 dia) é conferida pela
+  # API. Viram Selecao__LimiteDeConsultasDeConta__Quantidade e __Duracao. O valor
+  # muda a partir do próximo período de cada pessoa.
+  selecao:
+    limiteDeConsultasDeConta:
+      quantidade: 60
+      duracao: "01:00:00"
+
   # === Verificação dos arquivos do candidato (ADR-0146 do uniplus-api) ===
   # `enabled` entrega à API (e ao Job de migration, hook de PreSync) a
   # credencial própria dos buckets do candidato, os nomes dos buckets e a
