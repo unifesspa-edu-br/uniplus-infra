@@ -1,0 +1,120 @@
+# Defaults do chart apps/unifesspa-academico/.
+# Cada ambiente sobrescreve só o necessário. Por padrão DESABILITADO: o
+# ambiente liga com `unifesspaAcademico.enabled: true` depois de ter a imagem
+# no Harbor, o acesso de leitura ao Harbor e as credenciais de leitura das
+# bases no Vault.
+
+commonLabels:
+  app.kubernetes.io/part-of: uniplus
+  app.kubernetes.io/component: api
+
+unifesspaAcademico:
+  enabled: false
+
+  image:
+    # Harbor institucional (projeto privado `disi`): exige imagePullSecret.
+    registry: register.unifesspa.edu.br
+    repository: disi/unifesspa-academico
+    # Tag sem o "v" (o pipeline do projeto publica `0.1.0` para a tag `v0.1.0`).
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+    # sha256 completo opcional: com ele a imagem é puxada pelo digest.
+    digest: ""
+
+  # Credencial de leitura do Harbor, entregue pelo Vault (ver externalSecrets.harborPull).
+  imagePullSecrets: []
+
+  replicas: 1
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 512Mi
+
+  serviceAccount:
+    create: true
+    name: ""
+
+  aspnet:
+    environment: Production
+    urls: "http://+:8080"
+
+  # === Bases do SIGAA: leitura e escrita opcional ===
+  # A sessão é aberta com default_transaction_read_only=on.
+  bancos:
+    host: ""                    # ex.: pg93-debug.unifesspa.edu.br
+    port: 5432
+    baseSigaa: sigaa
+    baseSistemasComum: sistemas_comum
+    tempoLimiteComandoSegundos: 30
+    # Escrita opcional, desabilitada por padrão.
+    escrita:
+      enabled: false
+      opcoes: ""
+
+  # === OIDC (a API valida o token do Keycloak; não é cliente OAuth) ===
+  oidc:
+    issuer: ""                  # ex.: https://uniplus-oidc-hml.unifesspa.edu.br/auth/realms/unifesspa
+
+  externalSecrets:
+    enabled: true
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: ClusterSecretStore
+      name: uniplus
+    # Usuário e senha de leitura das duas bases (caminho interno no KV do ambiente).
+    bancosLeitura:
+      vaultPath: academico/bancos-leitura
+      usernameKey: username
+      passwordKey: password
+    # Credencial de escrita das duas bases, quando habilitada.
+    bancosEscrita:
+      vaultPath: academico/bancos-escrita
+      usernameKey: username
+      passwordKey: password
+    # Credencial só de leitura do Harbor; vira o Secret kubernetes.io/dockerconfigjson.
+    harborPull:
+      enabled: true
+      vaultPath: harbor/leitura-cluster
+      usernameKey: username
+      passwordKey: password
+      registry: register.unifesspa.edu.br
+
+  # Sem ingress: a API é chamada só de dentro do cluster pelo backend do Uni+.
+
+  networkPolicy:
+    enabled: true
+    # Clientes do cluster que chamam a API pelo Service.
+    clientesInternos:
+      - namespace: uniplus
+        appName: uniplus-api-host
+    # Servidor das bases (PostgreSQL 9.3 de depuração).
+    bancosCIDR: ""              # ex.: 192.168.21.86/32
+    bancosPort: 5432
+    # Egress HTTPS ao Keycloak quando o issuer é o nome público (via Traefik).
+    oidcIssuerCIDR: ""
+    oidcIssuerPort: 443
+
+  startupProbe:
+    failureThreshold: 30
+    periodSeconds: 5
+  livenessProbe:
+    periodSeconds: 10
+  readinessProbe:
+    periodSeconds: 10
+
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    readOnlyRootFilesystem: true
+
