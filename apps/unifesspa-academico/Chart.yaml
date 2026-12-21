@@ -1,0 +1,33 @@
+apiVersion: v2
+name: unifesspa-academico
+description: |
+  API acadêmica da UNIFESSPA (camada anticorrupção entre o Uni+ e as bases do
+  SIGAA). .NET 10, só leitura nas bases `sigaa` e `sistemas_comum` do
+  PostgreSQL. Saúde: /health/live (liveness) e /health/ready (abre as duas
+  bases).
+type: application
+
+version: 0.1.0
+
+# Sincronizar com a tag publicada no Harbor institucional
+# (register.unifesspa.edu.br/disi/unifesspa-academico).
+appVersion: "0.1.0"
+
+home: https://github.com/unifesspa-edu-br/uniplus-infra
+sources:
+  - https://github.com/unifesspa-edu-br/uniplus-infra
+  - https://gitlab.unifesspa.edu.br/disi/unifesspa-academico
+
+maintainers:
+  - name: CTIC UNIFESSPA
+
+keywords:
+  - uniplus
+  - api
+  - academico
+  - sigaa
+  - dotnet
+  - unifesspa
+
+annotations:
+  category: api

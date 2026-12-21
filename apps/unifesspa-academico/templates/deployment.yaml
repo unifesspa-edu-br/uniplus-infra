@@ -1,0 +1,124 @@
+{{- if .Values.unifesspaAcademico.enabled -}}
+{{- $v := .Values.unifesspaAcademico -}}
+{{- if not $v.oidc.issuer -}}
+{{- fail "unifesspaAcademico.oidc.issuer é obrigatório quando enabled=true." -}}
+{{- end -}}
+{{- if not $v.bancos.host -}}
+{{- fail "unifesspaAcademico.bancos.host é obrigatório quando enabled=true." -}}
+{{- end -}}
+{{- if not $v.networkPolicy.bancosCIDR -}}
+{{- fail "unifesspaAcademico.networkPolicy.bancosCIDR é obrigatório quando enabled=true." -}}
+{{- end -}}
+{{- if not $v.networkPolicy.oidcIssuerCIDR -}}
+{{- fail "unifesspaAcademico.networkPolicy.oidcIssuerCIDR é obrigatório quando enabled=true." -}}
+{{- end -}}
+{{- if or (not (hasPrefix "https://" $v.oidc.issuer)) (hasSuffix "/" $v.oidc.issuer) -}}
+{{- fail "unifesspaAcademico.oidc.issuer deve ser uma URL HTTPS sem barra final." -}}
+{{- end -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "unifesspaAcademico.fullname" . }}
+  labels:
+    {{- include "unifesspaAcademico.labels" . | nindent 4 }}
+spec:
+  replicas: {{ $v.replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      {{- include "unifesspaAcademico.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "unifesspaAcademico.labels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "unifesspaAcademico.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      {{- if or $v.imagePullSecrets (and $v.externalSecrets.enabled $v.externalSecrets.harborPull.enabled) }}
+      imagePullSecrets:
+        {{- with $v.imagePullSecrets }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- if and $v.externalSecrets.enabled $v.externalSecrets.harborPull.enabled }}
+        - name: {{ include "unifesspaAcademico.harborSecretName" . }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        {{- toYaml $v.podSecurityContext | nindent 8 }}
+      containers:
+        - name: unifesspa-academico
+          image: "{{ include "unifesspaAcademico.imagem" . }}"
+          imagePullPolicy: {{ $v.image.pullPolicy }}
+          securityContext:
+            {{- toYaml $v.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: {{ $v.aspnet.environment | quote }}
+            - name: ASPNETCORE_URLS
+              value: {{ $v.aspnet.urls | quote }}
+            # === Bases do SIGAA: leitura somente leitura; escrita opcional, desabilitada por padrão ===
+            - name: BancosAcademicos__ConexaoSigaaLeitura
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "unifesspaAcademico.bancosSecretName" . }}
+                  key: CONEXAO_SIGAA_LEITURA
+            - name: BancosAcademicos__ConexaoSistemasComumLeitura
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "unifesspaAcademico.bancosSecretName" . }}
+                  key: CONEXAO_SISTEMAS_COMUM_LEITURA
+            {{- if $v.bancos.escrita.enabled }}
+            - name: BancosAcademicos__ConexaoSigaaEscrita
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "unifesspaAcademico.bancosEscritaSecretName" . }}
+                  key: CONEXAO_SIGAA_ESCRITA
+            - name: BancosAcademicos__ConexaoSistemasComumEscrita
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "unifesspaAcademico.bancosEscritaSecretName" . }}
+                  key: CONEXAO_SISTEMAS_COMUM_ESCRITA
+            {{- end }}
+            - name: BancosAcademicos__TempoLimiteComandoSegundos
+              value: {{ $v.bancos.tempoLimiteComandoSegundos | quote }}
+            # === Autenticação (token do Keycloak) ===
+            - name: Autenticacao__Emissor
+              value: {{ $v.oidc.issuer | quote }}
+            - name: Autenticacao__ExigirHttps
+              value: "true"
+            - name: Autenticacao__ValidarAudiencia
+              value: "false"
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            failureThreshold: {{ $v.startupProbe.failureThreshold }}
+            periodSeconds: {{ $v.startupProbe.periodSeconds }}
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: {{ $v.livenessProbe.periodSeconds }}
+          # Readiness abre as duas bases: o pod sai do Service se o banco cair.
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: {{ $v.readinessProbe.periodSeconds }}
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+{{- end }}

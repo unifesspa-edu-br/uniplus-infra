@@ -1,0 +1,58 @@
+{{- if and .Values.unifesspaAcademico.enabled .Values.unifesspaAcademico.networkPolicy.enabled -}}
+{{- $np := .Values.unifesspaAcademico.networkPolicy -}}
+{{- if not $np.bancosCIDR -}}
+{{- fail "unifesspaAcademico.networkPolicy.bancosCIDR é obrigatório (egress ao servidor das bases)." -}}
+{{- end -}}
+{{- if not $np.oidcIssuerCIDR -}}
+{{- fail "unifesspaAcademico.networkPolicy.oidcIssuerCIDR é obrigatório (egress HTTPS ao Keycloak)." -}}
+{{- end -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "unifesspaAcademico.fullname" . }}
+  labels:
+    {{- include "unifesspaAcademico.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "unifesspaAcademico.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  # Só quem está em clientesInternos chama a API; não há entrada pelo Traefik.
+  ingress:
+    {{- range $np.clientesInternos }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .namespace }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ .appName }}
+      ports:
+        - protocol: TCP
+          port: 8080
+    {{- end }}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: {{ $np.bancosCIDR }}
+      ports:
+        - protocol: TCP
+          port: {{ $np.bancosPort }}
+    - to:
+        - ipBlock:
+            cidr: {{ $np.oidcIssuerCIDR }}
+      ports:
+        - protocol: TCP
+          port: {{ $np.oidcIssuerPort }}
+{{- end }}
