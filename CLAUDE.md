@@ -52,7 +52,7 @@ Sempre rodar `--dry-run` antes em mudanças nos scripts. A ordem completa está 
 
 | Diretório | Conteúdo | Característica determinante |
 |---|---|---|
-| `apps/` | Helm charts das aplicações (`uniplus-web`, `uniplus-api-host`, `uniplus-api-portal`, `unifesspa-geo-api`, `verificador-rede`, `clamav-espelho`, `keycloak-replica`, `apicurio-registry`, `kafka-ui`, `redis-ui`) | Workloads K8s; namespace por sistema (`uniplus`, `geo`) ou próprio da ferramenta |
+| `apps/` | Helm charts das aplicações (`uniplus-web`, `uniplus-api-host`, `uniplus-api-portal`, `unifesspa-geo-api`, `unifesspa-academico`, `verificador-rede`, `clamav-espelho`, `keycloak-replica`, `apicurio-registry`, `kafka-ui`, `redis-ui`) | Workloads K8s; namespace por sistema (`uniplus`, `geo`) ou próprio da ferramenta |
 | `platform/` | Componentes de plataforma (Traefik, ArgoCD, Vault, External Secrets, KES, observability, storage, minio-console-proxy) | Rodam no K8s e suportam `apps/` |
 | `environments/uniplus-prd/` | `values.yaml` de validação dos charts no CI | Os values que o ArgoCD aplica em produção vivem no repositório de implantação (GitLab institucional), que também fixa a versão dos charts deste repositório ([ADR-016](docs/adrs/ADR-016-producao-le-o-repositorio-de-implantacao.md)) |
 | `scripts/servicos-no-host/` | Scripts das VMs de produção | Serviços de dados rodam fora do K8s, em containers sob systemd |

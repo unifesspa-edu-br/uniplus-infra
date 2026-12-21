@@ -10,6 +10,18 @@ O Vault tem um KV v2 por sistema e ambiente. Cada KV é lido por uma `ClusterSec
 
 Os charts guardam só o nome da store e o caminho interno (sem KV nem prefixo). Os scripts de `scripts/servicos-no-host/` recebem `<sistema>/<caminho interno>` e resolvem o KV pelo `AMBIENTE` obrigatório (`prd` ou `hml`).
 
+## API acadêmica
+
+Em `uniplus-<amb>`, lidos pelo chart `apps/unifesspa-academico` pela store `uniplus`:
+
+| Caminho | Propriedades | Gravado por | Uso |
+|---|---|---|---|
+| `academico/bancos-leitura` | `username`, `password` | operador | credencial de leitura das bases acadêmicas |
+| `academico/bancos-escrita` | `username`, `password` | operador | credencial opcional de escrita das bases acadêmicas |
+| `harbor/leitura-cluster` | `username`, `password` | operador | robô de leitura de imagens do Harbor |
+
+Em homologação, os caminhos de leitura e escrita das bases podem ter o mesmo valor; em produção, usam usuários próprios.
+
 ## Observabilidade
 
 Gravados por `provisionar-observabilidade.sh` em `plataforma-<amb>`, lidos pelos ExternalSecrets dos charts de `platform/observability/`:
