@@ -60,6 +60,9 @@
   é que um commit não relacionado pode reexecutar a migration que falhou — ela é
   idempotente e falhará igual, custando o ciclo e o Job anterior.
 
+  A consulta de conta exige o Secret antes do primeiro sync com ela ligada;
+  use existingSecret para manter uma credencial existente durante a troca.
+
   RESTRIÇÃO DE PROMOÇÃO: por rodar em `PreSync`, este Job vê a ServiceAccount e
   os Secrets do estado ANTERIOR — a fase Sync, que aplica `serviceaccount.yaml`
   e `externalsecret.yaml`, só vem depois. Renomear a ServiceAccount ou trocar o
