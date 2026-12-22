@@ -114,6 +114,14 @@ houve e onde.
 {{- end -}}
 {{- end -}}
 
+{{- define "uniplusApiHost.contasPorCpfEsoSecretName" -}}
+{{ include "uniplusApiHost.fullname" . }}-contas-por-cpf
+{{- end -}}
+
+{{- define "uniplusApiHost.contasPorCpfSecretName" -}}
+{{- .Values.uniplusApiHost.contasPorCpf.existingSecret | trim | default (include "uniplusApiHost.contasPorCpfEsoSecretName" .) -}}
+{{- end -}}
+
 {{/*
 Variáveis de ambiente do processo da api.
 
@@ -363,6 +371,77 @@ indentação do include e produziria itens fora da lista.
       key: {{ .oauth.clientSecretKey | quote }}
 {{- end }}
 {{- end }}
+{{- end }}
+{{- $contas := .Values.uniplusApiHost.contasPorCpf }}
+{{- range $campo := list "baseUrl" "caminhoDaConsulta" "tokenEndpoint" "clientId" "vaultPath" "existingSecret" }}
+{{- if and (not $contas.enabled) (not (empty (index $contas $campo))) }}
+{{- fail (printf "uniplusApiHost.contasPorCpf.%s está preenchido mas contasPorCpf.enabled é false; ligue ou limpe o campo." $campo) }}
+{{- end }}
+{{- end }}
+{{- if $contas.enabled }}
+{{- range $campo := list "baseUrl" "caminhoDaConsulta" "tokenEndpoint" "clientId" }}
+{{- if empty (trim (toString (index $contas $campo))) }}
+{{- fail (printf "uniplusApiHost.contasPorCpf.%s é obrigatório quando a consulta está ligada." $campo) }}
+{{- end }}
+{{- end }}
+{{- if not (or (trim $contas.vaultPath) (trim $contas.existingSecret)) }}
+{{- fail "uniplusApiHost.contasPorCpf.vaultPath ou existingSecret é obrigatório quando a consulta está ligada." }}
+{{- end }}
+{{- $existingSecret := trim $contas.existingSecret }}
+{{- if empty (trim $contas.clientSecretKey) }}
+{{- fail "uniplusApiHost.contasPorCpf.clientSecretKey é obrigatório quando a consulta está ligada e não pode conter apenas espaços." }}
+{{- end }}
+{{- if and (trim $contas.vaultPath) (empty (trim $contas.vaultProperty)) }}
+{{- fail "uniplusApiHost.contasPorCpf.vaultProperty é obrigatório quando vaultPath é usado e não pode conter apenas espaços." }}
+{{- end }}
+{{- range $campo := list "clientSecretKey" "vaultProperty" }}
+{{- $valor := index $contas $campo }}
+{{- if and (or (eq $campo "clientSecretKey") (trim $contas.vaultPath)) (or (gt (len $valor) 253) (not (regexMatch `^[-._a-zA-Z0-9]+$` $valor)) (eq $valor ".") (eq $valor "..")) }}
+{{- fail (printf "uniplusApiHost.contasPorCpf.%s deve ser uma chave de Secret válida (até 253 caracteres, letras, dígitos, -, _ ou ., exceto . e ..)." $campo) }}
+{{- end }}
+{{- end }}
+{{- if and $existingSecret (or (gt (len $contas.existingSecret) 253) (not (regexMatch `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$` $contas.existingSecret))) }}
+{{- fail "uniplusApiHost.contasPorCpf.existingSecret deve ser um nome DNS válido de até 253 caracteres." }}
+{{- end }}
+{{- if and (trim $contas.vaultPath) (not $existingSecret) (not .Values.uniplusApiHost.externalSecrets.enabled) }}
+{{- fail "O chart não criaria o Secret; ligue uniplusApiHost.externalSecrets.enabled ou use existingSecret." }}
+{{- end }}
+{{- range $campo := list "baseUrl" "tokenEndpoint" }}
+{{- $url := index $contas $campo }}
+{{- $porta := `(:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?` }}
+{{- $host := `[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?` }}
+{{- $octeto := `(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])` }}
+{{- $ipv4 := printf `%s(\.%s){3}` $octeto $octeto }}
+{{- $padrao := printf `^(https://%s%s|http://(?i:localhost|127\.0\.0\.1|\[::1\])%s)([/?#].*)?$` $host $porta $porta }}
+{{- $autoridade := regexFind `^[^/]+://[^/?#]+` $url }}
+{{- $ipv4Invalido := and (regexMatch `^https://[0-9.]+(:|[/?#]|$)` $url) (contains "." $autoridade) (not (regexMatch (printf `^https://%s%s([/?#].*)?$` $ipv4 $porta) $url)) }}
+{{- if or (not (regexMatch $padrao $url)) (contains ".." $autoridade) $ipv4Invalido }}
+{{- fail (printf "uniplusApiHost.contasPorCpf.%s deve ser URL absoluta HTTPS com nome de host ou IPv4, ou HTTP local, e não pode ter usuário nem senha." $campo) }}
+{{- end }}
+{{- end }}
+{{- if or (not (hasPrefix "/" $contas.caminhoDaConsulta)) (hasPrefix "//" $contas.caminhoDaConsulta) (contains "?" $contas.caminhoDaConsulta) (contains "#" $contas.caminhoDaConsulta) }}
+{{- fail "uniplusApiHost.contasPorCpf.caminhoDaConsulta deve começar por uma barra e não conter consulta ou fragmento." }}
+{{- end }}
+{{- range $campo := list "tempoMaximoDeEsperaEmSegundos" "margemDeRenovacaoDoTokenEmSegundos" }}
+{{- $valor := index $contas $campo }}
+{{- $texto := toString $valor }}
+{{- $limite := 2147483647 }}
+{{- if eq $campo "tempoMaximoDeEsperaEmSegundos" }}
+{{- $limite = 2147483 }}
+{{- end }}
+{{- if or (not (regexMatch `^[0-9]+$` $texto)) (gt (len $texto) 10) (le (int64 $texto) 0) (gt (int64 $texto) (int64 $limite)) }}
+{{- fail (printf "uniplusApiHost.contasPorCpf.%s deve ser inteiro de 1 a %d." $campo $limite) }}
+{{- end }}
+{{- end }}
+{{- range $campo := list "BaseUrl" "CaminhoDaConsulta" "TokenEndpoint" "ClientId" "TempoMaximoDeEsperaEmSegundos" "MargemDeRenovacaoDoTokenEmSegundos" }}
+- name: ContasPorCpf__{{ $campo }}
+  value: {{ index $contas (printf "%s%s" (lower (substr 0 1 $campo)) (substr 1 (len $campo) $campo)) | quote }}
+{{- end }}
+- name: ContasPorCpf__ClientSecret
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "uniplusApiHost.contasPorCpfSecretName" . | quote }}
+      key: {{ $contas.clientSecretKey | quote }}
 {{- end }}
 {{- if .Values.uniplusApiHost.otel.enabled }}
 # === OpenTelemetry (ADR-0018) ===

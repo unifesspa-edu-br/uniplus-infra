@@ -26,6 +26,22 @@ backend Uni+ **não é** "uma API por módulo de negócio". São 3 executáveis:
 | Vault + External Secrets Operator | `platform/vault/` + `platform/external-secrets/` |
 | `UniPlus__Encryption__LocalKey` (quando `encryption.provider=local`) | Secret K8s manual, não versionado — ver `extraEnv` no values.yaml do environment |
 
+## Consulta de conta pelo CPF
+
+A consulta para designação em banca fica desligada por padrão. Para ligá-la,
+configure `uniplusApiHost.contasPorCpf` com os endereços, o cliente e a origem
+do segredo no Vault ou em um Secret existente. Para usar o Vault:
+
+1. O Job de migração roda antes do ExternalSecret. Antes do primeiro sync com a
+   consulta ligada, crie no namespace o Secret da credencial a partir do Vault,
+   sem exibir seu valor, e aponte `existingSecret` para ele.
+2. Configure também `vaultPath` e habilite `externalSecrets`. Depois que o
+   ExternalSecret tiver sido criado e seu Secret estiver disponível, em outro
+   sync retire `existingSecret` para usar o Secret gerenciado pelo ExternalSecret.
+   É o mesmo método em duas etapas usado pelo Geo.
+
+A consulta depende da nova operação do Keycloak, ainda não publicada.
+
 ## Kafka: sempre `Kafka__BootstrapServers` setado, nunca omitido
 
 Diferente do chart `uniplus-api-portal` (que omite a env var

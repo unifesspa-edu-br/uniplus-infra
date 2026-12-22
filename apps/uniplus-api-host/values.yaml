@@ -478,6 +478,23 @@ uniplusApiHost:
       existingSecret: ""
       clientSecretKey: client_secret
 
+  # === Consulta de conta pelo CPF para designação em banca ===
+  # Desligada por padrão. Ao ligar, configure os endereços, o cliente e a
+  # origem da credencial. O segredo vem do Vault, nunca dos values; também é
+  # possível usar um Secret existente, que tem precedência durante a troca.
+  contasPorCpf:
+    enabled: false
+    baseUrl: ""                 # ex.: https://contas.exemplo
+    caminhoDaConsulta: ""       # ex.: /consulta/contas
+    tokenEndpoint: ""           # ex.: https://identidade.exemplo/token
+    clientId: ""
+    tempoMaximoDeEsperaEmSegundos: 5
+    margemDeRenovacaoDoTokenEmSegundos: 30
+    vaultPath: ""               # ex.: keycloak/exemplo
+    vaultProperty: client_secret
+    existingSecret: ""
+    clientSecretKey: client_secret
+
   # === NetworkPolicy ===
   networkPolicy:
     enabled: true
