@@ -60,6 +60,30 @@ templates/
 | `ingress.rootRedirect.enabled` | `false` | Redireciona a raiz nua do host (`Host()` sem `PathPrefix`, sem app próprio) pra um dos apps habilitados. Só relevante em ambientes com múltiplos apps sob o mesmo host (subpath) — não muda nada quando cada app tem host próprio |
 | `ingress.rootRedirect.to` | `""` | Path de destino do redirect, com barra final (ex.: `/portal/`) — precisa bater com o `pathPrefix` de um app habilitado, senão o chart falha o render |
 
+## Aviso do sistema
+
+Mostra um texto no topo das páginas entre dois instantes, sem gerar versão nova. Exige a versão da web
+que lê o campo (`uniplus-web#2643`); as anteriores ignoram o aviso.
+
+```yaml
+uniplusWeb:
+  avisoDoSistema:
+    texto: "As inscrições ficarão suspensas em 28/12, das 7h às 7h30."
+    exibirDe: "2026-12-27T07:00:00-03:00"
+    exibirAte: "2026-12-28T07:30:00-03:00"
+  apps:
+    ingresso:
+      recebeAvisoDoSistema: false  # só quando uma aplicação não deve mostrar
+```
+
+- **Publicar ou trocar:** preencher os três campos no values do ambiente e sincronizar a Application da web.
+  Os pods são trocados um por vez, com o novo pronto antes de o antigo sair.
+- **Retirar:** não é preciso, porque o aviso some em `exibirAte`. Para retirar antes, apagar o bloco e sincronizar.
+- **Quando aparece:** ao abrir a página, assim que os pods terminam a troca. Em página já aberta, em até 5 minutos
+  depois disso.
+- **Recusas:** falta de um dos três campos, data sem fuso ou inexistente, fim que não é depois do início, texto
+  com mais de 500 caracteres e campo com nome errado param a montagem do chart.
+
 ## Roteamento path-based
 
 Cada SPA define o próprio `host` e `pathPrefix`. Quando há prefixo, o chart

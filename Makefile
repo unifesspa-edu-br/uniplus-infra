@@ -170,8 +170,12 @@ traefik-filtros-teste:  ## Testa os filtros de origem do Traefik
 periodo-da-sessao-do-web-teste:  ## Confere o período da sessão dos apps web contra o realm
 	@bash scripts/verificar-periodo-da-sessao-do-web.sh
 
+.PHONY: aviso-do-sistema-teste
+aviso-do-sistema-teste:  ## Confere o aviso do sistema no chart da web
+	@bash scripts/aviso-do-sistema-chart-teste.sh
+
 .PHONY: validate
-validate: helm-deps lint schema-validate routing-validate prod-render-check traefik-filtros-teste periodo-da-sessao-do-web-teste  ## Lint + render de templates contra schemas
+validate: helm-deps lint schema-validate routing-validate prod-render-check traefik-filtros-teste periodo-da-sessao-do-web-teste aviso-do-sistema-teste  ## Lint + render de templates contra schemas
 # Ordem importa: helm-deps PRIMEIRO popula charts/ — sem isso, helm-lint e
 # schema-validate podem falhar em fresh checkout com "missing in charts/ directory".
 

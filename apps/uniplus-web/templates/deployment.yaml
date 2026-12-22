@@ -46,7 +46,9 @@ spec:
         # propagam ConfigMap updates aos pods em execução, então sem este
         # hash uma alteração em values ficaria invisível até restart manual
         # (problema apontado por Codex P1 no PR #171).
-        checksum/runtime-config: {{ $cfg.runtimeConfig | toJson | sha256sum }}
+        # O aviso do sistema entra na conta só quando existe e só nas aplicações
+        # que o recebem: publicar um aviso não troca os pods das outras.
+        checksum/runtime-config: {{ printf "%s%s" ($cfg.runtimeConfig | toJson) (include "uniplusWeb.avisoDoSistema" (dict "ctx" $ "appCfg" $cfg)) | sha256sum }}
     spec:
       serviceAccountName: {{ include "uniplusWeb.serviceAccountName" (dict "ctx" $ "app" $app) }}
       {{- with $.Values.uniplusWeb.imagePullSecrets }}

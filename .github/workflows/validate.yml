@@ -59,6 +59,11 @@ jobs:
       - name: Conferir o período da sessão dos apps web contra o realm
         run: make periodo-da-sessao-do-web-teste
 
+      - name: Conferir o aviso do sistema no chart da web
+        run: |
+          pip install --quiet pyyaml
+          make aviso-do-sistema-teste
+
   shellcheck:
     name: ShellCheck
     runs-on: ubuntu-latest
