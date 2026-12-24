@@ -54,6 +54,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Chart `uniplus-web` (0.5.0) aceita `avisoDoSistema` (texto, início e fim), que as aplicações web mostram no topo das páginas, e `recebeAvisoDoSistema` para deixar uma aplicação de fora. Issue #904.
 - Chart `keycloak-replica` (0.3.10) permite configurar por ambiente a proteção contra força bruta do realm, ligada por padrão.
 - ADR-019: as Applications das aplicações comparam pelo cliente no ArgoCD (anotação `ServerSideDiff=false` no repositório de implantação), para que a remoção de campos em chart apareça na comparação. Nota em `docs/RUNBOOKS.md` e comentário em `bootstrap-app.sh`. Issue #850.
 - Chart `uniplus-web`: `runtimeConfig.oidc.periodoMaximoDaSessaoEmSegundos` (obrigatório, maior que zero, padrão 36000) no `runtime-config.json` dos 4 apps (chart 0.4.0). A verificação `make periodo-da-sessao-do-web-teste`, também na CI, falha quando o valor difere do `ssoSessionMaxLifespan` do realm exportado. Issue #851.

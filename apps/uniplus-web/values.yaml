@@ -57,6 +57,14 @@ uniplusWeb:
   readinessProbe:
     periodSeconds: 5
 
+  # Aviso mostrado no topo das páginas entre os dois instantes. Vale para todas as
+  # aplicações, menos as que têm `recebeAvisoDoSistema: false`. Os três campos são
+  # preenchidos juntos; vazios, não há aviso. Publicar e retirar: README do chart.
+  avisoDoSistema:
+    texto: ""      # texto simples, até 500 caracteres
+    exibirDe: ""   # ex.: "2026-12-27T07:00:00-03:00", sempre com o fuso
+    exibirAte: ""  # ex.: "2026-12-28T07:30:00-03:00"; o aviso some sozinho nesse instante
+
   # 3 frontends Angular como deployments separados, cada um servindo no
   # próprio subdomain. Defaults são placeholders — environments/<env>/
   # values.yaml preenche `host` + `runtimeConfig` reais.
@@ -64,6 +72,7 @@ uniplusWeb:
     portal:
       enabled: false  # ativar em environments/<env>/values.yaml
       replicas: 2
+      recebeAvisoDoSistema: true
       # Imagem GHCR — atenção ao naming inconsistente entre portal (sem
       # prefixo `web-`) e os demais (com `web-`). Verificar tags em
       # https://github.com/unifesspa-edu-br/packages.
@@ -109,6 +118,7 @@ uniplusWeb:
     selecao:
       enabled: false  # ativar em environments/<env>/values.yaml
       replicas: 2
+      recebeAvisoDoSistema: true
       image: uniplus-web-selecao
       tag: v0.2.1
       digest: ""  # sha256:...; preenchido, a imagem é puxada por tag@digest
@@ -137,6 +147,7 @@ uniplusWeb:
     ingresso:
       enabled: false  # ativar em environments/<env>/values.yaml
       replicas: 2
+      recebeAvisoDoSistema: true
       image: uniplus-web-ingresso
       tag: v0.2.1
       digest: ""  # sha256:...; preenchido, a imagem é puxada por tag@digest
@@ -165,6 +176,7 @@ uniplusWeb:
     configuracao:
       enabled: false  # ativar em environments/<env>/values.yaml
       replicas: 2
+      recebeAvisoDoSistema: true
       # v0.2.1/v0.2.2 não publicaram esta imagem (matrix de publish-images.yml
       # só ganhou o módulo configuracao na issue #558) — primeira tag
       # publicada com uniplus-web-configuracao é v0.2.3.

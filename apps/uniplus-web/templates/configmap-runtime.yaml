@@ -22,14 +22,17 @@
 {{- if not $cfg.runtimeConfig.keycloak.realm -}}
 {{- fail (printf "uniplusWeb.apps.%s.runtimeConfig.keycloak.realm é obrigatório (ex.: uniplus)." $app) -}}
 {{- end }}
+{{- $aviso := include "uniplusWeb.avisoDoSistema" (dict "ctx" $ "appCfg" $cfg) }}
 ---
 # ConfigMap montado sobre /usr/share/nginx/html/assets/runtime-config.json
 # (substitui o placeholder embutido na imagem). Schema é a interface
 # AppConfig em libs/shared-data/lib/config/app-config.model.ts do
-# uniplus-web (ADR-0021). nginx serve com Cache-Control: no-store, então
-# bumps de ConfigMap chegam imediatamente ao browser sem rolling restart
-# do pod (mas restart não dói — `data.runtime-config.json` muda hash do
-# objeto, ConfigMap reload é automático via subPath no volume).
+# uniplus-web (ADR-0021). nginx serve com Cache-Control: no-store, então o
+# navegador lê a versão nova assim que o pod a serve. O pod só a recebe ao ser
+# trocado, porque o arquivo é montado por subPath: o checksum no Deployment
+# provoca essa troca, um pod por vez.
+#
+# avisoDoSistema é opcional e sai igual em todas as aplicações que o recebem.
 #
 # geoApiUrl é opcional (issue #508): só renderiza quando
 # $cfg.runtimeConfig.geoApiUrl está definido, sem `fail` de validação —
@@ -69,7 +72,8 @@ data:
         "url": {{ $cfg.runtimeConfig.keycloak.url | quote }},
         "realm": {{ $cfg.runtimeConfig.keycloak.realm | quote }},
         "clientId": {{ $cfg.runtimeConfig.oidc.clientId | quote }}
-      }
+      }{{ if $aviso }},
+      "avisoDoSistema": {{ $aviso }}{{ end }}
     }
 {{- end }}
 {{- end }}

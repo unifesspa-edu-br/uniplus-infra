@@ -79,3 +79,45 @@ helm.sh/chart: {{ printf "%s-%s" .ctx.Chart.Name .ctx.Chart.Version | replace "+
 {{- define "uniplusWeb.runtimeConfigMapName" -}}
 {{ include "uniplusWeb.appFullname" . }}-runtime-config
 {{- end -}}
+
+{{/*
+  Aviso do sistema em JSON, ou vazio quando não há aviso ou a aplicação não o recebe
+  (`apps.<name>.recebeAvisoDoSistema: false`). Um aviso incompleto é recusado aqui
+  porque a aplicação web o ignora sem mostrar erro.
+*/}}
+{{- define "uniplusWeb.avisoDoSistema" -}}
+{{- $aviso := .ctx.Values.uniplusWeb.avisoDoSistema -}}
+{{- if $aviso -}}
+{{- if not (kindIs "map" $aviso) -}}
+{{- fail "uniplusWeb.avisoDoSistema precisa ter texto, exibirDe e exibirAte" -}}
+{{- end -}}
+{{- $texto := $aviso.texto | default "" -}}
+{{- $de := $aviso.exibirDe | default "" -}}
+{{- $ate := $aviso.exibirAte | default "" -}}
+{{- if or $texto $de $ate -}}
+{{- range $campo := keys $aviso -}}
+{{- if not (has $campo (list "texto" "exibirDe" "exibirAte")) -}}
+{{- fail (printf "uniplusWeb.avisoDoSistema.%s não existe: os campos são texto, exibirDe e exibirAte" $campo) -}}
+{{- end -}}
+{{- end -}}
+{{- if not (and (kindIs "string" $texto) (trim (toString $texto)) (regexMatch "(?s)^.{1,500}$" (toString $texto))) -}}
+{{- fail "uniplusWeb.avisoDoSistema.texto é obrigatório e tem no máximo 500 caracteres" -}}
+{{- end -}}
+{{- $formato := "2006-01-02T15:04:05Z07:00" -}}
+{{- range $campo, $valor := dict "exibirDe" $de "exibirAte" $ate -}}
+{{- if not (regexMatch "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$" (toString $valor)) -}}
+{{- fail (printf "uniplusWeb.avisoDoSistema.%s é obrigatório, com data, hora e fuso (ex.: 2026-12-27T07:00:00-03:00)" $campo) -}}
+{{- end -}}
+{{- if le (toDate $formato (toString $valor)).Unix 0 -}}
+{{- fail (printf "uniplusWeb.avisoDoSistema.%s não é uma data válida: %s" $campo $valor) -}}
+{{- end -}}
+{{- end -}}
+{{- if le (toDate $formato $ate).Unix (toDate $formato $de).Unix -}}
+{{- fail "uniplusWeb.avisoDoSistema.exibirAte precisa ser depois de exibirDe" -}}
+{{- end -}}
+{{- if ne (toString .appCfg.recebeAvisoDoSistema) "false" -}}
+{{- dict "texto" $texto "exibirDe" $de "exibirAte" $ate | toJson -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
