@@ -29,9 +29,15 @@ spec:
         checksum/realm: {{ tpl (.Files.Get "files/uniplus-realm.json") . | sha256sum }}
     spec:
       serviceAccountName: {{ include "keycloak-replica.serviceAccountName" . }}
-      {{- with $kc.imagePullSecrets }}
+      {{- $harbor := and $kc.externalSecrets.enabled $kc.externalSecrets.harborPull.enabled }}
+      {{- if or $kc.imagePullSecrets $harbor }}
       imagePullSecrets:
+        {{- with $kc.imagePullSecrets }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- if $harbor }}
+        - name: {{ include "keycloak-replica.harborSecretName" . }}
+        {{- end }}
       {{- end }}
       hostNetwork: {{ $kc.hostNetwork }}
       {{- if $kc.hostNetwork }}

@@ -208,6 +208,14 @@ keycloak:
       # uniplus-portal é public client (SPA + PKCE) — não há client_secret
       # para custodiar. Ver apps/keycloak-replica/files/uniplus-realm.json
       # (`publicClient: true`).
+    # Credencial só de leitura do Harbor, para baixar a imagem quando `image`
+    # aponta para o registro institucional. Imagem pública não precisa dela.
+    harborPull:
+      enabled: false
+      vaultPath: harbor/leitura-cluster
+      usernameKey: username
+      passwordKey: password
+      registry: register.unifesspa.edu.br
 
   # Exposição externa via Traefik IngressRoute — TLS via cert-manager.
   ingress:
