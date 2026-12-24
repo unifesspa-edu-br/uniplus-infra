@@ -69,6 +69,10 @@ Mesmo nome serve para os outros (admin, client) com sufixo distinto.
 {{- printf "%s-db" (include "keycloak-replica.fullname" .) }}
 {{- end }}
 
+{{- define "keycloak-replica.harborSecretName" -}}
+{{- printf "%s-harbor-leitura" (include "keycloak-replica.fullname" .) }}
+{{- end }}
+
 {{- define "keycloak-replica.adminSecretName" -}}
 {{- printf "%s-bootstrap-admin" (include "keycloak-replica.fullname" .) }}
 {{- end }}

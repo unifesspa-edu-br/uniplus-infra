@@ -183,7 +183,18 @@
               }
             },
             "db": { "$ref": "#/$defs/vaultUserPassRef" },
-            "bootstrapAdmin": { "$ref": "#/$defs/vaultUserPassRef" }
+            "bootstrapAdmin": { "$ref": "#/$defs/vaultUserPassRef" },
+            "harborPull": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "vaultPath": { "type": "string" },
+                "usernameKey": { "type": "string" },
+                "passwordKey": { "type": "string" },
+                "registry": { "type": "string" }
+              }
+            }
           }
         },
         "ingress": {

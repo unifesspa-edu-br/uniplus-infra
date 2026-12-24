@@ -22,6 +22,14 @@ Em `uniplus-<amb>`, lidos pelo chart `apps/unifesspa-academico` pela store `unip
 
 Em homologação, os caminhos de leitura e escrita das bases podem ter o mesmo valor; em produção, usam usuários próprios.
 
+## Keycloak do cluster
+
+Em `plataforma-<amb>`, lido pelo chart `apps/keycloak-replica` pela store `plataforma`, só quando a imagem vem do registro institucional (`externalSecrets.harborPull.enabled`):
+
+| Caminho | Propriedades | Gravado por | Uso |
+|---|---|---|---|
+| `harbor/leitura-cluster` | `username`, `password` | operador | robô de leitura de imagens do Harbor |
+
 ## Observabilidade
 
 Gravados por `provisionar-observabilidade.sh` em `plataforma-<amb>`, lidos pelos ExternalSecrets dos charts de `platform/observability/`:
