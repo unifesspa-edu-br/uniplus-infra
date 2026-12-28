@@ -200,5 +200,6 @@ garantir_minio() {
 }
 garantir_minio uniplus/minio/arquivos-candidato-api uniplus-api-arquivos
 garantir_minio uniplus/minio/arquivos-candidato-verificador uniplus-verificador-arquivos
+garantir_minio uniplus/minio/termos-banca-api uniplus-api-termos
 
 echo "Pré-requisitos da verificação provisionados no Vault. Próximo: sincronizar o KES e o RabbitMQ no ArgoCD e rodar provisionar-arquivos-candidato.sh."

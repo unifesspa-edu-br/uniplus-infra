@@ -1,0 +1,26 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AssinaOEnvio",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::uniplus-banca-termos-envio/*"
+      ]
+    },
+    {
+      "Sid": "LeEExcluiOArquivoVerificado",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::uniplus-banca-termos-definitivo/*"
+      ]
+    }
+  ]
+}
