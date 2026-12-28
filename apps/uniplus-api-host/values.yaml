@@ -571,7 +571,7 @@ uniplusApiHost:
   # geração das listas falha ao ser usada. Sem TLS só em ambiente de teste, com
   # dados fictícios.
   geradorPdf:
-    endereco: ""
-    permiteSemTlsComDadosFicticios: false
+    endereco: "http://gerador-pdf.uniplus.svc.cluster.local:3000"
+    permiteSemTlsComDadosFicticios: true
 
   extraEnv: []
