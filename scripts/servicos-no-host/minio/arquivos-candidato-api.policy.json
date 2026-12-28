@@ -12,6 +12,16 @@
       ]
     },
     {
+      "Sid": "GravaAsListasDoResultado",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::uniplus-candidato-definitivo/selecao/anexos-do-resultado/*"
+      ]
+    },
+    {
       "Sid": "LeEExcluiOArquivoVerificado",
       "Effect": "Allow",
       "Action": [
