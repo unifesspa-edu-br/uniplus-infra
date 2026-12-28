@@ -465,6 +465,13 @@ indentação do include e produziria itens fora da lista.
 - name: ReverseProxy__TrustedNetworks__{{ $i }}
   value: {{ $rede | quote }}
 {{- end }}
+{{- with .Values.uniplusApiHost.geradorPdf.endereco }}
+{{- if and (not (hasPrefix "https://" .)) (not $.Values.uniplusApiHost.geradorPdf.permiteSemTlsComDadosFicticios) }}
+{{- fail "uniplusApiHost.geradorPdf.endereco exige https: o conteúdo enviado ao serviço tem dado pessoal." }}
+{{- end }}
+- name: GeradorDePdf__Endereco
+  value: {{ . | quote }}
+{{- end }}
 {{- with .Values.uniplusApiHost.extraEnv }}
 {{- toYaml . | nindent 0 }}
 {{- end }}

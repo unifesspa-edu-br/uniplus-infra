@@ -567,4 +567,11 @@ uniplusApiHost:
         - ALL
     readOnlyRootFilesystem: false
 
+  # Endereço do serviço de geração de PDF, com https. Vazio: a API sobe e a
+  # geração das listas falha ao ser usada. Sem TLS só em ambiente de teste, com
+  # dados fictícios.
+  geradorPdf:
+    endereco: ""
+    permiteSemTlsComDadosFicticios: false
+
   extraEnv: []
