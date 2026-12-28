@@ -6,7 +6,7 @@ interno tem endereço `gerador-pdf.<namespace>.svc.cluster.local:3000`.
 O padrão são duas réplicas (`geradorPdf.replicas`, inteiro maior ou igual a 1),
 sem autoescala. Em interrupções voluntárias, como o esvaziamento de um nó, no
 máximo uma réplica sai por vez; com uma réplica só, o esvaziamento é permitido e
-o serviço fica indisponível até o pod subir em outro nó. A imagem 9.10.3 está
+o serviço fica indisponível até o pod subir em outro nó. A imagem 9.16.0 está
 fixada por digest.
 
 A política de rede aceita entrada somente dos pods da API no namespace
@@ -36,7 +36,7 @@ usam `GET /health`.
   ultrapassar esse limite, antes do limite de 4Gi do contêiner.
 - `--chromium-restart-after=100`: reinicia o navegador após 100 conversões.
 
-A versão 9.10.3 não oferece opção para desligar apenas
+A versão 9.16.0 não oferece opção para desligar apenas
 `/forms/chromium/convert/url`: `--chromium-disable-routes` também desliga a
 conversão de HTML. Por isso a rota fica bloqueada, não desligada: as duas
 opções de recusa de endereços (privados e públicos) e a saída de rede vazia

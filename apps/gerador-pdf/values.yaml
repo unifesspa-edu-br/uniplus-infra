@@ -7,7 +7,7 @@ geradorPdf:
   replicas: 2
   image:
     repository: gotenberg/gotenberg
-    digest: sha256:f339353ebf27d49280c3fe009adf5318c2df19d52abd65d42db0380e79259644
+    digest: sha256:c514328e9be03c088236aca1c09827fe546306a9d8989db4c94411278ab887b5
     pullPolicy: IfNotPresent
   serviceAccount:
     create: true
