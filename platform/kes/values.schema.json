@@ -22,6 +22,11 @@
         "replicas": { "type": "integer", "minimum": 1, "maximum": 1 },
         "hostPort": { "type": "integer", "minimum": 1024, "maximum": 65535 },
         "keyName": { "type": "string", "minLength": 1 },
+        "outrasChaves": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+        },
         "vault": {
           "type": "object",
           "additionalProperties": false,

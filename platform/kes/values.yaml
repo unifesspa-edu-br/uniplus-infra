@@ -30,6 +30,11 @@ kes:
   # permissão de criar); a identidade do MinIO só gera e decifra com ela.
   keyName: uniplus-arquivos-candidato
 
+  # Demais chaves mestras, com as mesmas permissões: uma por armazenamento que a
+  # ADR-0146 do uniplus-api manda separar. Cada bucket declara a chave que usa.
+  # Cada ambiente informa as suas; ex.: uniplus-documentos-das-bancas.
+  outrasChaves: []
+
   vault:
     # Sem default utilizável: cada ambiente informa o Service do Vault.
     address: ""
