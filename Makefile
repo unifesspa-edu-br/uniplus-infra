@@ -174,8 +174,12 @@ periodo-da-sessao-do-web-teste:  ## Confere o período da sessão dos apps web c
 transit-teste:  ## Testa as chaves e a permissão do Transit com um Vault simulado
 	@bash scripts/testar-chaves-do-transit.sh
 
+.PHONY: confirmacao-do-email-teste
+confirmacao-do-email-teste:  ## Testa a confirmação do e-mail da banca
+	@bash scripts/testar-confirmacao-do-email-chart.sh
+
 .PHONY: validate
-validate: helm-deps lint schema-validate routing-validate prod-render-check traefik-filtros-teste periodo-da-sessao-do-web-teste transit-teste  ## Lint + render de templates contra schemas
+validate: helm-deps lint schema-validate routing-validate prod-render-check traefik-filtros-teste periodo-da-sessao-do-web-teste transit-teste confirmacao-do-email-teste  ## Lint + render de templates contra schemas
 # Ordem importa: helm-deps PRIMEIRO popula charts/ — sem isso, helm-lint e
 # schema-validate podem falhar em fresh checkout com "missing in charts/ directory".
 

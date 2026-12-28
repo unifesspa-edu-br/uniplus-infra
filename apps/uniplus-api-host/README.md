@@ -42,6 +42,18 @@ do segredo no Vault ou em um Secret existente. Para usar o Vault:
 
 A consulta depende da nova operação do Keycloak, ainda não publicada.
 
+## Confirmação do e-mail da banca
+
+Em `uniplusApiHost.selecao.confirmacaoDoEmailDaBanca.pedidoDeConfirmacao`:
+
+- `INDISPONIVEL` não envia código nem exige confirmação (padrão).
+- `OPCIONAL` envia código, mas não exige confirmação.
+- `OBRIGATORIO` só conclui o envio dos documentos após a confirmação do endereço.
+
+Para ligar, prepare a chave `uniplus-selecao-confirmacao-hmac` no Vault e a
+versão da API, configure `OPCIONAL` e receba um código; depois configure
+`OBRIGATORIO`. Os dois últimos valores exigem `uniplusApiHost.email.enabled: true`.
+
 ## Kafka: sempre `Kafka__BootstrapServers` setado, nunca omitido
 
 Diferente do chart `uniplus-api-portal` (que omite a env var

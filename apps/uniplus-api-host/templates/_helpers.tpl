@@ -328,6 +328,18 @@ indentação do include e produziria itens fora da lista.
   value: {{ $quantidadeDoLimite | quote }}
 - name: Selecao__LimiteDeConsultasDeConta__Duracao
   value: {{ $duracaoDoLimite | quote }}
+{{- $confirmacao := dig "confirmacaoDoEmailDaBanca" dict $selecao }}
+{{- if not (kindIs "map" $confirmacao) }}{{- $confirmacao = dict }}{{- end }}
+{{- $pedido := dig "pedidoDeConfirmacao" "" $confirmacao }}
+{{- if or (eq $pedido nil) (and (kindIs "string" $pedido) (eq $pedido "")) }}{{- $pedido = "INDISPONIVEL" }}{{- end }}
+{{- if not (has $pedido (list "INDISPONIVEL" "OPCIONAL" "OBRIGATORIO")) }}
+{{- fail (printf "uniplusApiHost.selecao.confirmacaoDoEmailDaBanca.pedidoDeConfirmacao aceita INDISPONIVEL, OPCIONAL ou OBRIGATORIO; recebido: %v" $pedido) }}
+{{- end }}
+{{- if and (ne $pedido "INDISPONIVEL") (not .Values.uniplusApiHost.email.enabled) }}
+{{- fail (printf "uniplusApiHost.selecao.confirmacaoDoEmailDaBanca.pedidoDeConfirmacao %s exige uniplusApiHost.email.enabled como true" $pedido) }}
+{{- end }}
+- name: Selecao__ConfirmacaoDoEmailDaBanca__PedidoDeConfirmacao
+  value: {{ $pedido | quote }}
 {{- if .Values.uniplusApiHost.oidc.enabled }}
 # === OIDC (Auth:* binding — bearer validation apenas; o host não
 # se autentica como client M2M contra nada — Schema Registry/Kafka
