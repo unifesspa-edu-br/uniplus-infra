@@ -13,7 +13,7 @@ MOUNT_GEO="geo-$AMBIENTE-transit"
 MOUNT_PLATAFORMA="plataforma-$AMBIENTE-transit"
 
 # Chaves do Uni+ (nomes no código do uniplus-api). As *-aesgcm cifram e decifram;
-# as demais só calculam HMAC (índice cego e resumo do código de confirmação).
+# as demais só calculam HMAC (índice cego e resumo dos códigos de confirmação).
 CHAVES_AES_UNIPLUS=(
     uniplus-selecao-identificadores-aesgcm
     uniplus-selecao-sensiveis-aesgcm
@@ -26,6 +26,7 @@ CHAVES_AES_UNIPLUS=(
 CHAVES_HMAC_UNIPLUS=(
     uniplus-selecao-identificadores-hmac
     uniplus-selecao-sensiveis-hmac
+    uniplus-selecao-confirmacao-hmac
     uniplus-configuracao-identificadores-hmac
     instalacao-codigo
 )
