@@ -277,6 +277,19 @@ uniplusApiHost:
     confirmacaoDoEmailDaBanca:
       pedidoDeConfirmacao: INDISPONIVEL
 
+  # === Termos assinados das bancas (ADR-0146 do uniplus-api) ===
+  # Buckets e credencial próprios, separados dos arquivos do candidato. A versão
+  # da API que recebe os termos recusa a partida sem estas variáveis; as
+  # anteriores as ignoram. O Secret nasce de um ExternalSecret comum, que só
+  # existe depois do PreSync: ligar `criarCredencial` num sync anterior, para o
+  # Secret já existir quando `enabled` ligar.
+  # Os nomes dos buckets são criados por scripts/servicos-no-host/provisionar-arquivos-candidato.sh; mudá-los aqui exige mudar lá e nas políticas.
+  termosDaBanca:
+    enabled: false
+    criarCredencial: false
+    bucketDeEnvio: uniplus-banca-termos-envio
+    bucketDefinitivo: uniplus-banca-termos-definitivo
+
   # === Verificação dos arquivos do candidato (ADR-0146 do uniplus-api) ===
   # `enabled` entrega à API (e ao Job de migration, hook de PreSync) a
   # credencial própria dos buckets do candidato, os nomes dos buckets e a
@@ -420,6 +433,11 @@ uniplusApiHost:
 
     minioArquivosDoCandidato:
       vaultPath: minio/arquivos-candidato-api
+      accessKeyKey: access_key
+      secretKeyKey: secret_key
+
+    minioTermosDaBanca:
+      vaultPath: minio/termos-banca-api
       accessKeyKey: access_key
       secretKeyKey: secret_key
 

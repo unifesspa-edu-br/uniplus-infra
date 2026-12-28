@@ -84,6 +84,10 @@ houve e onde.
 {{ include "uniplusApiHost.fullname" . }}-arquivos-candidato
 {{- end -}}
 
+{{- define "uniplusApiHost.termosDaBancaSecretName" -}}
+{{ include "uniplusApiHost.fullname" . }}-termos-banca
+{{- end -}}
+
 {{- define "uniplusApiHost.smtpSecretName" -}}
 {{ include "uniplusApiHost.fullname" . }}-smtp
 {{- end -}}
@@ -224,6 +228,25 @@ indentação do include e produziria itens fora da lista.
     secretKeyRef:
       name: {{ .rabbitMqSecretName }}
       key: {{ .rabbitMqUriKey }}
+{{- end }}
+{{- end }}
+{{- with .Values.uniplusApiHost.termosDaBanca }}
+{{- if .enabled }}
+# === Termos assinados das bancas (ADR-0146 do uniplus-api) ===
+- name: TermosDaBanca__AccessKey
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "uniplusApiHost.termosDaBancaSecretName" $ }}
+      key: ACCESS_KEY
+- name: TermosDaBanca__SecretKey
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "uniplusApiHost.termosDaBancaSecretName" $ }}
+      key: SECRET_KEY
+- name: TermosDaBanca__BucketDeEnvio
+  value: {{ .bucketDeEnvio | quote }}
+- name: TermosDaBanca__BucketDefinitivo
+  value: {{ .bucketDefinitivo | quote }}
 {{- end }}
 {{- end }}
 {{- with .Values.uniplusApiHost.email }}
