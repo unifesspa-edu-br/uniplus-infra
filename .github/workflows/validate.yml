@@ -65,6 +65,12 @@ jobs:
       - name: Testar confirmação do e-mail da banca
         run: make confirmacao-do-email-teste
 
+      - name: Testar a configuração dos termos das bancas
+        run: make termos-da-banca-teste
+
+      - name: Testar as conferências do MinIO
+        run: make conferencias-minio-teste
+
   shellcheck:
     name: ShellCheck
     runs-on: ubuntu-latest

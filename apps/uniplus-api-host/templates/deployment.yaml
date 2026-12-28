@@ -39,6 +39,9 @@
   {{- fail "uniplusApiHost.schemaRegistry.oauth.clientId é obrigatório quando schemaRegistry.url está populado e authType=OAuthBearer. client_secret correspondente custodiado no Vault em secret/<env>/keycloak/clients/<clientId>." -}}
   {{- end -}}
 {{- end -}}
+{{- if and .Values.uniplusApiHost.termosDaBanca.enabled (not .Values.uniplusApiHost.externalSecrets.enabled) -}}
+{{- fail "uniplusApiHost.termosDaBanca.enabled exige externalSecrets.enabled: o Secret da credencial vem do External Secrets." -}}
+{{- end -}}
 {{- if not .Values.uniplusApiHost.externalSecrets.enabled -}}
 {{- fail "uniplusApiHost.enabled=true requer externalSecrets.enabled=true. Deployment depende dos Secrets sintetizados pelo ESO (Postgres password, Redis, MinIO, Kafka)." -}}
 {{- end -}}

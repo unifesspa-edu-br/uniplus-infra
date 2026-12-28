@@ -179,9 +179,17 @@ confirmacao-do-email-teste:  ## Testa a confirmação do e-mail da banca
 	@bash scripts/testar-confirmacao-do-email-chart.sh
 
 .PHONY: validate
-validate: helm-deps lint schema-validate routing-validate prod-render-check traefik-filtros-teste periodo-da-sessao-do-web-teste transit-teste confirmacao-do-email-teste  ## Lint + render de templates contra schemas
+validate: helm-deps lint schema-validate routing-validate prod-render-check traefik-filtros-teste periodo-da-sessao-do-web-teste transit-teste confirmacao-do-email-teste termos-da-banca-teste conferencias-minio-teste  ## Lint + render de templates contra schemas
 # Ordem importa: helm-deps PRIMEIRO popula charts/ — sem isso, helm-lint e
 # schema-validate podem falhar em fresh checkout com "missing in charts/ directory".
+
+.PHONY: termos-da-banca-teste
+termos-da-banca-teste:  ## Testa a configuração dos termos das bancas
+	@bash scripts/testar-termos-da-banca-chart.sh
+
+.PHONY: conferencias-minio-teste
+conferencias-minio-teste:  ## Testa as conferências do MinIO
+	@bash scripts/testar-conferencias-minio.sh
 
 .PHONY: all
 all: validate  ## Alias de validate (default do CI)
