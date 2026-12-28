@@ -1,6 +1,6 @@
 # kes
 
-KES (Key Encryption Service) do MinIO para o SSE-KMS dos arquivos do candidato
+KES (Key Encryption Service) do MinIO para o SSE-KMS dos arquivos do candidato e dos termos das bancas
 ([ADR-0146](https://github.com/unifesspa-edu-br/uniplus-api/blob/main/docs/adrs/0146-cifra-e-verificacao-dos-arquivos-do-candidato-no-armazenamento.md)
 do uniplus-api, issue `uniplus-infra#682`).
 
@@ -12,14 +12,14 @@ MinIO (host, systemd) ──mTLS :7373 (hostPort)──▶ KES (pod) ──Kuber
                                                               plataforma-<amb>-transit/uniplus-kes-kek (cifra cada chave)
 ```
 
-- A chave mestra `uniplus-arquivos-candidato` fica no KV de plataforma do ambiente
-  (`plataforma-<amb>`, prefixo exclusivo `kes-keystore`), cifrada pela
-  chave Transit `uniplus-kes-kek`. Cada objeto recebe uma chave de dados própria.
+- As chaves mestras `uniplus-arquivos-candidato` e `uniplus-documentos-das-bancas`
+  ficam no KV de plataforma do ambiente (`plataforma-<amb>`, prefixo exclusivo
+  `kes-keystore`), cifradas pela chave Transit `uniplus-kes-kek`. Cada objeto recebe uma chave de dados própria.
 - O KES autentica no Vault pela ServiceAccount `kes` (namespace `kes`), na role
   `kes`, com política mínima.
 - Duas identidades na política do KES:
-  - `minio`: `generate`, `decrypt` e `bulk/decrypt` da chave dos arquivos, mais `/v1/status` e a listagem restrita a essa chave;
-  - `provisioner`: só cria e descreve a chave, uma vez. A chave de API dela nunca
+  - `minio`: `generate`, `decrypt` e `bulk/decrypt` das chaves configuradas, mais `/v1/status` e a listagem restrita a elas;
+  - `provisioner`: só cria e descreve as chaves configuradas. A chave de API dela nunca
     vai ao MinIO.
 - Cache de 30 s (`any`) e sem cache offline: o Vault selado ou a chave revogada
   derrubam a leitura e a gravação em segundos (falha fechada).
@@ -40,7 +40,8 @@ do chart lê o resultado em `kes/server` e
 | `kes.vault.address` | URL HTTPS do Vault pelo nome do certificado (resolvido para o Service pelo CoreDNS). Obrigatório quando ligado. |
 | `kes.vault.transitEngine` | Mount Transit de plataforma (`plataforma-<amb>-transit`). Obrigatório quando ligado. |
 | `kes.hostPort` | Porta em que o MinIO alcança o KES (7373). |
-| `kes.keyName` | Chave mestra (`uniplus-arquivos-candidato`). |
+| `kes.keyName` | Chave mestra dos arquivos do candidato (`uniplus-arquivos-candidato`). |
+| `kes.outrasChaves` | Demais chaves mestras, com as mesmas permissões (`uniplus-documentos-das-bancas`). |
 | `kes.cache.*` | Expiração do cache (disponibilidade x revogação). |
 | `kes.networkPolicy.hostCidrs` | Origens do host autorizadas no hostPort. |
 

@@ -50,27 +50,31 @@ data:
       audit: on
 
     policy:
-      # Identidade do MinIO: só gera chaves de dados e decifra com a chave dos
-      # arquivos do candidato (o bulk/decrypt é o decrypt em lote). A documentação
+      # Identidade do MinIO: só gera chaves de dados e decifra com as chaves
+      # declaradas nos values (o bulk/decrypt é o decrypt em lote). A documentação
       # do KES para o MinIO lista create/generate/decrypt; o create fica de fora
-      # porque a chave nasce no provisionamento. /v1/status (saúde do KES, lida
-      # pelo MinIO) e a listagem restrita a esta chave evitam que a partida do
+      # porque cada chave nasce no provisionamento. /v1/status (saúde do KES, lida
+      # pelo MinIO) e a listagem restrita a essas chaves evitam que a partida do
       # MinIO trave por falta de permissão. Nada de apagar nem outra chave.
       minio:
         allow:
           - /v1/status
-          - /v1/key/list/{{ $k.keyName }}
-          - /v1/key/generate/{{ $k.keyName }}
-          - /v1/key/decrypt/{{ $k.keyName }}
-          - /v1/key/bulk/decrypt/{{ $k.keyName }}
+          {{- range prepend ($k.outrasChaves | default list) $k.keyName }}
+          - /v1/key/list/{{ . }}
+          - /v1/key/generate/{{ . }}
+          - /v1/key/decrypt/{{ . }}
+          - /v1/key/bulk/decrypt/{{ . }}
+          {{- end }}
         identities:
           - ${KES_MINIO_IDENTITY}
-      # Identidade do provisionamento: cria a chave uma vez e a descreve. Não
+      # Identidade do provisionamento: cria cada chave uma vez e a descreve. Não
       # gera nem decifra, e a chave de API dela nunca vai ao MinIO.
       provisioner:
         allow:
-          - /v1/key/create/{{ $k.keyName }}
-          - /v1/key/describe/{{ $k.keyName }}
+          {{- range prepend ($k.outrasChaves | default list) $k.keyName }}
+          - /v1/key/create/{{ . }}
+          - /v1/key/describe/{{ . }}
+          {{- end }}
         identities:
           - ${KES_PROVISIONER_IDENTITY}
 
