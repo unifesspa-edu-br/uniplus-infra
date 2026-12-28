@@ -62,6 +62,9 @@ jobs:
       - name: Testar as chaves do Transit do Vault
         run: make transit-teste
 
+      - name: Testar confirmação do e-mail da banca
+        run: make confirmacao-do-email-teste
+
   shellcheck:
     name: ShellCheck
     runs-on: ubuntu-latest

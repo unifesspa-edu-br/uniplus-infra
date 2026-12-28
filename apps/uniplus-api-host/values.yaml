@@ -269,6 +269,13 @@ uniplusApiHost:
     limiteDeConsultasDeConta:
       quantidade: 60
       duracao: "01:00:00"
+    # INDISPONIVEL não envia código nem exige confirmação; OPCIONAL envia,
+    # mas não exige; OBRIGATORIO só conclui o envio de documentos após confirmar.
+    # OPCIONAL e OBRIGATORIO exigem uniplusApiHost.email.enabled como true.
+    # Para ligar: chave uniplus-selecao-confirmacao-hmac no Vault, versão da API,
+    # OPCIONAL com um código recebido e, por último, OBRIGATORIO.
+    confirmacaoDoEmailDaBanca:
+      pedidoDeConfirmacao: INDISPONIVEL
 
   # === Verificação dos arquivos do candidato (ADR-0146 do uniplus-api) ===
   # `enabled` entrega à API (e ao Job de migration, hook de PreSync) a
