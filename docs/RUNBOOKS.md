@@ -157,8 +157,9 @@ AMBIENTE=hml INFRA_FQDN="<nome-da-vm-de-dados>" INFRA_IP="<endereco-da-vm-de-dad
    `plataforma-prd`), habilita `auth/kubernetes` e cria, para cada sistema, uma política de leitura só no
    próprio KV e a role `external-secrets-<sistema>`. Monta também um Transit por sistema
    (`uniplus-prd-transit`, `geo-prd-transit`, `plataforma-prd-transit`), cria as chaves de cifra e, para
-   `uniplus-api-host` e `unifesspa-geo-api`, a política e a role com `update` só nas chaves de cada um
-   (tabela em [`vault-caminhos.md`](vault-caminhos.md)). Idempotente. Precisa rodar antes de qualquer
+   `uniplus-api-host` e `unifesspa-geo-api`, a política e a role com `update` só nas chaves de cada um,
+   incluindo `uniplus-selecao-contatos-aesgcm` e a permissão da API (tabela em
+   [`vault-caminhos.md`](vault-caminhos.md)). Idempotente. Precisa rodar antes de qualquer
    segredo ser semeado e antes do `provisionar-verificacao.sh`, que exige a `uniplus-kes-kek`.
 6. **Segredos e bancos**, na `uniplus-prod-infra`, com o Vault aberto e o token em mãos (pedido sem
    eco), nesta ordem: `semear-vault.sh`, `provisionar-bancos.sh`, `provisionar-kafka.sh` (tópico
@@ -182,8 +183,22 @@ AMBIENTE=hml INFRA_FQDN="<nome-da-vm-de-dados>" INFRA_IP="<endereco-da-vm-de-dad
 9. **Rota do ArgoCD:** `kubectl apply -f environments/uniplus-prd/argocd-ingressroute.yaml`
    (depois de o Traefik registrar os CRDs). Hosts de administração respondem só à rede institucional
    e à VPN (`middlewares.adminInterno.sourceRange`: `200.139.48.0/25` e `192.168.90.0/24`).
-10. **Aplicações:** sincronizar as demais Applications, uma a uma. Depois do KES saudável, rodar
-    `provisionar-arquivos-candidato.sh` na infraestrutura.
+10. **Aplicações:** sincronizar as demais Applications, uma a uma, incluindo o KES com
+    `uniplus-documentos-das-bancas` em `kes.outrasChaves`. Depois do KES saudável, rodar
+    `provisionar-arquivos-candidato.sh` na infraestrutura, com `PRAZO_ENVIO_TERMOS_DIAS`
+    definido para o prazo de retenção dos envios não verificados.
+
+Em um ambiente que já existe, para preparar os termos das bancas, execute o passo 5,
+`provisionar-verificacao.sh` do passo 6 e a preparação do KES e dos arquivos do passo 10,
+nessa ordem. A credencial da API para os arquivos do candidato não muda; a do verificador passa
+a alcançar também os dois buckets dos termos. Em seguida, tanto no ambiente novo quanto no existente:
+
+1. Configure `uniplusApiHost.termosDaBanca.criarCredencial: true` e sincronize a API para criar a credencial.
+2. Configure `uniplusApiHost.termosDaBanca.enabled: true` e sincronize a API.
+
+Confira se o KES e a API estão saudáveis, se o Secret da credencial foi criado e se o provisionamento
+confirmou os buckets, as chaves e as políticas. Para voltar, desligue `uniplusApiHost.termosDaBanca.enabled`
+e sincronize a API; os arquivos e a chave permanecem guardados.
 
 O emissor OIDC é o Keycloak institucional (`https://keycloak.unifesspa.edu.br/realms/unifesspa`).
 

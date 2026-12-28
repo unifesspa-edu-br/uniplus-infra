@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Provisiona o armazenamento dos arquivos do candidato no MinIO
+# Provisiona o armazenamento dos arquivos do candidato e dos termos das bancas no MinIO
 # (ADR-0146 do uniplus-api, uniplus-infra#682):
 #
-#   - cria a chave mestra `uniplus-arquivos-candidato` no KES (identidade
-#     `provisioner`, a única que cria) e liga o MinIO ao KES por mTLS (identidade
+#   - cria as chaves mestras `uniplus-arquivos-candidato` e
+#     `uniplus-documentos-das-bancas` no KES (identidade `provisioner`, a única
+#     que cria) e liga o MinIO ao KES por mTLS (identidade
 #     `minio`, só generate/decrypt);
-#   - cria os buckets de envio (quarentena) e definitivo, ambos privados, com
-#     SSE-KMS como cifra padrão;
-#   - expiração de 1 dia no bucket de envio, OBRIGATÓRIA: se a regra não puder ser
-#     criada ou conferida, o script falha (sem `|| true`);
+#   - cria, para cada um dos dois usos, os buckets de envio (quarentena) e
+#     definitivo, todos privados, com SSE-KMS como cifra padrão;
+#   - expiração em cada bucket de envio, OBRIGATÓRIA: se a regra não puder ser
+#     criada ou conferida, o script falha (sem `|| true`). No envio do candidato, 1 dia;
+#     no dos termos, PRAZO_ENVIO_TERMOS_DIAS, ajustando a regra que tiver outro prazo;
 #   - CORS do MinIO para a origem do web, expondo o ETag;
 #   - políticas e usuários da API e do verificador, conforme a tabela da ADR;
 #   - audit webhook, quando AUDIT_WEBHOOK_ENDPOINT é informado.
@@ -26,6 +28,8 @@
 #   MINIO_TLS_DIR           diretório do certificado do MinIO (default $DATA_BASE/minio/tls)
 #   VAULT_URL               ver lib-vault.sh
 #   ORIGEM_WEB              origem do web para o CORS (obrigatória em hml)
+#   PRAZO_ENVIO_TERMOS_DIAS prazo, em dias, para apagar do bucket de envio o termo que
+#                           não foi verificado (obrigatório; cada ambiente informa o seu)
 #   AUDIT_WEBHOOK_ENDPOINT  URL do coletor de logs que recebe o audit do MinIO.
 #                           Vazio = audit NÃO configurado (o script avisa no fim).
 #   AUDIT_WEBHOOK_TOKEN     token de autenticação do coletor (opcional)
@@ -34,6 +38,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib-comum.sh
 source "$SCRIPT_DIR/lib-comum.sh"
+# shellcheck source=lib-conferencias-minio.sh
+source "$SCRIPT_DIR/lib-conferencias-minio.sh"
 
 mostrar_uso() {
     echo "Uso: AMBIENTE=prd $0 [--dry-run]"
@@ -45,8 +51,16 @@ exigir_infra_fqdn
 exigir_variavel INFRA_IP "endereço da VM de dados"
 exigir_app_fqdn
 exigir_variavel ORIGEM_WEB "origem do web"
+# Sem valor assumido: repetir o roteiro sem o prazo não pode encurtar o do ambiente.
+PRAZO_ENVIO_TERMOS_DIAS="${PRAZO_ENVIO_TERMOS_DIAS:-}"
+exigir_variavel PRAZO_ENVIO_TERMOS_DIAS "prazo, em dias, dos termos das bancas ainda não verificados"
+if ! [[ "$PRAZO_ENVIO_TERMOS_DIAS" =~ ^[1-9][0-9]{0,3}$ ]]; then
+    echo "ERRO: PRAZO_ENVIO_TERMOS_DIAS deve ser um número inteiro de dias, de 1 a 9999. Nada foi alterado." >&2
+    exit 1
+fi
 if $DRY_RUN; then
     echo "[DRY-RUN] provisionaria o KES, os buckets e os usuários do MinIO"
+    echo "[DRY-RUN] o envio dos termos das bancas apagaria o que passa de $PRAZO_ENVIO_TERMOS_DIAS dias"
     exit 0
 fi
 
@@ -66,8 +80,11 @@ KES_IMAGE="${KES_IMAGE:-quay.io/minio/kes:2025-03-12T09-35-18Z}"
 MC_IMAGE="quay.io/minio/mc:latest"
 KES_PORT=7373
 KEY_NAME="uniplus-arquivos-candidato"
+KEY_NAME_BANCAS="uniplus-documentos-das-bancas"
 BUCKET_ENVIO="uniplus-candidato-envio"
 BUCKET_DEFINITIVO="uniplus-candidato-definitivo"
+BUCKET_ENVIO_TERMOS="uniplus-banca-termos-envio"
+BUCKET_DEFINITIVO_TERMOS="uniplus-banca-termos-definitivo"
 KES_ENV_FILE="/etc/uniplus-minio-kes.env"
 KES_DIR="/etc/uniplus-minio-kes"
 APPLIED_MARKER="$DATA_BASE/minio/.kes-applied.sha256"
@@ -87,7 +104,7 @@ trap cleanup EXIT
 # shellcheck source=lib-vault.sh
 source "$SCRIPT_DIR/lib-vault.sh"
 command -v docker >/dev/null || falha "docker ausente"
-for politica in arquivos-candidato-api arquivos-candidato-verificador; do
+for politica in arquivos-candidato-api arquivos-candidato-verificador termos-banca-api termos-banca-verificador; do
     [[ -f "$POLICY_DIR/$politica.policy.json" ]] || falha "política ausente: $POLICY_DIR/$politica.policy.json"
 done
 vault_conectar "$tmpdir"
@@ -104,6 +121,8 @@ api_access=$(vault_get uniplus/minio/arquivos-candidato-api access_key) || falha
 api_secret=$(vault_get uniplus/minio/arquivos-candidato-api secret_key) || falha "credencial da API ausente no Vault"
 ver_access=$(vault_get uniplus/minio/arquivos-candidato-verificador access_key) || falha "credencial do verificador ausente no Vault"
 ver_secret=$(vault_get uniplus/minio/arquivos-candidato-verificador secret_key) || falha "credencial do verificador ausente no Vault"
+termos_access=$(vault_get uniplus/minio/termos-banca-api access_key) || falha "credencial dos termos das bancas ausente no Vault (rodar provisionar-verificacao.sh)"
+termos_secret=$(vault_get uniplus/minio/termos-banca-api secret_key) || falha "credencial dos termos das bancas ausente no Vault (rodar provisionar-verificacao.sh)"
 printf '%s\n' "$kes_cert" >"$tmpdir/kes.crt"
 
 # --- KES no ar ----------------------------------------------------------------
@@ -118,7 +137,6 @@ done
 # --- Chave mestra -------------------------------------------------------------
 # A identidade provisioner é a única autorizada a criar. "Já existe" é o estado
 # desejado; qualquer outro erro derruba o script.
-log "Criando a chave $KEY_NAME no KES (se ainda não existir)"
 kes_cli_env="$tmpdir/kes-cli.env"
 {
     echo "KES_API_KEY=$kes_key_provisioner"
@@ -126,14 +144,19 @@ kes_cli_env="$tmpdir/kes-cli.env"
     echo "SSL_CERT_FILE=/ca/kes.crt"
 } >"$kes_cli_env"
 chmod 600 "$kes_cli_env"
-if saida=$(sudo docker run --rm --network host --env-file "$kes_cli_env" \
-    -v "$tmpdir/kes.crt:/ca/kes.crt:ro" "$KES_IMAGE" key create "$KEY_NAME" 2>&1); then
-    log "Chave criada."
-elif grep -qi 'exist' <<<"$saida"; then
-    log "Chave já existia."
-else
-    falha "não consegui criar a chave no KES: $saida"
-fi
+for chave in "$KEY_NAME" "$KEY_NAME_BANCAS"; do
+    if saida=$(sudo docker run --rm --network host --env-file "$kes_cli_env" \
+        -v "$tmpdir/kes.crt:/ca/kes.crt:ro" "$KES_IMAGE" key create "$chave" 2>&1); then
+        log "Chave $chave criada no KES."
+    elif grep -qi 'exist' <<<"$saida"; then
+        log "Chave $chave já existia no KES."
+    else
+        if [[ "$chave" == "$KEY_NAME_BANCAS" ]]; then
+            falha "não consegui criar a chave $chave no KES: $saida. Inclua uniplus-documentos-das-bancas em kes.outrasChaves do ambiente e sincronize o KES."
+        fi
+        falha "não consegui criar a chave $chave no KES: $saida"
+    fi
+done
 rm -f "$kes_cli_env"
 unset kes_key_provisioner
 
@@ -186,12 +209,18 @@ mc_env="$tmpdir/mc.env"
     echo "API_SECRET=$api_secret"
     echo "VER_ACCESS=$ver_access"
     echo "VER_SECRET=$ver_secret"
+    echo "TERMOS_ACCESS=$termos_access"
+    echo "TERMOS_SECRET=$termos_secret"
 } >"$mc_env"
 chmod 600 "$mc_env"
-unset root_user root_pw api_secret ver_secret
+unset root_user root_pw api_secret ver_secret termos_secret
 
 mc() {
     sudo docker run --rm --network host --env-file "$mc_env" -v "$POLICY_DIR:/politicas:ro" "$MC_IMAGE" "$@"
+}
+# Como `mc`, para o comando que lê a entrada padrão.
+mc_com_entrada() {
+    sudo docker run -i --rm --network host --env-file "$mc_env" "$MC_IMAGE" "$@"
 }
 mc_sh() {
     sudo docker run --rm --network host --env-file "$mc_env" -v "$POLICY_DIR:/politicas:ro" \
@@ -199,24 +228,31 @@ mc_sh() {
 }
 
 # --- O MinIO consegue usar a chave? (generate + decrypt) ----------------------
-log "Conferindo a chave no KES pelo MinIO"
-mc admin kms key status uniplus "$KEY_NAME" || falha "o MinIO não consegue gerar/decifrar com a chave $KEY_NAME"
-
-# --- Buckets e cifra padrão ---------------------------------------------------
-for bucket in "$BUCKET_ENVIO" "$BUCKET_DEFINITIVO"; do
-    log "Bucket $bucket (privado, SSE-KMS padrão)"
-    mc mb --ignore-existing "uniplus/$bucket"
-    mc encrypt set sse-kms "$KEY_NAME" "uniplus/$bucket"
-    mc encrypt info "uniplus/$bucket" | grep "$KEY_NAME" >/dev/null || falha "$bucket sem a cifra padrão $KEY_NAME"
-    # Bucket recém-criado já é privado; falha se alguém abriu política anônima.
-    if mc anonymous get "uniplus/$bucket" | grep -iE 'public|download|upload' >/dev/null; then
-        falha "$bucket tem política anônima"
-    fi
+for chave in "$KEY_NAME" "$KEY_NAME_BANCAS"; do
+    log "Conferindo a chave $chave no KES pelo MinIO"
+    mc admin kms key status uniplus "$chave" || falha "o MinIO não consegue gerar/decifrar com a chave $chave"
 done
 
-# --- Expiração do bucket de envio (obrigatória) --------------------------------
+# --- Buckets e cifra padrão ---------------------------------------------------
+for par in "$BUCKET_ENVIO:$KEY_NAME" "$BUCKET_DEFINITIVO:$KEY_NAME" \
+    "$BUCKET_ENVIO_TERMOS:$KEY_NAME_BANCAS" "$BUCKET_DEFINITIVO_TERMOS:$KEY_NAME_BANCAS"; do
+    bucket="${par%%:*}"
+    chave="${par#*:}"
+    log "Bucket $bucket (privado, SSE-KMS padrão)"
+    mc mb --ignore-existing "uniplus/$bucket"
+    conferir_cifra_antes "$bucket" "$chave"
+    mc encrypt set sse-kms "$chave" "uniplus/$bucket"
+    mc encrypt info "uniplus/$bucket" | grep "$chave" >/dev/null || falha "$bucket sem a cifra padrão $chave"
+    conferir_privado "$bucket"
+done
+
+for bucket in "$BUCKET_DEFINITIVO" "$BUCKET_DEFINITIVO_TERMOS"; do
+    conferir_sem_exclusao_automatica "$bucket"
+done
+
+# --- Expiração dos buckets de envio (obrigatória) ------------------------------
 verificar_expiracao() {
-    mc ilm rule export "uniplus/$BUCKET_ENVIO" 2>/dev/null | python3 -c '
+    mc ilm rule export "uniplus/$1" 2>/dev/null | python3 -c '
 import json, sys
 texto = sys.stdin.read().strip()
 regras = json.loads(texto).get("Rules", []) if texto else []
@@ -226,36 +262,67 @@ def cobre_tudo(r):
 ok = [r for r in regras if r.get("Status") == "Enabled" and r.get("Expiration", {}).get("Days") == 1 and cobre_tudo(r)]
 sys.exit(0 if ok else 1)'
 }
-if verificar_expiracao; then
+if verificar_expiracao "$BUCKET_ENVIO"; then
     log "Expiração de 1 dia já presente em $BUCKET_ENVIO"
 else
     log "Criando a regra de expiração de 1 dia em $BUCKET_ENVIO"
     mc ilm rule add --expire-days 1 "uniplus/$BUCKET_ENVIO"
 fi
-verificar_expiracao || falha "$BUCKET_ENVIO sem a regra de expiração de 1 dia — o provisionamento não pode continuar"
+verificar_expiracao "$BUCKET_ENVIO" || falha "$BUCKET_ENVIO sem a regra de expiração de 1 dia — o provisionamento não pode continuar"
+
+# No envio dos termos, uma só regra, com o prazo informado. A importação troca todas as
+# regras de uma vez: uma regra antiga, mais curta, continuaria apagando os arquivos.
+regra_unica_de_expiracao() {
+    mc ilm rule export "uniplus/$1" 2>/dev/null | PRAZO="$2" python3 -c '
+import json, os, sys
+texto = sys.stdin.read().strip()
+regras = json.loads(texto).get("Rules", []) if texto else []
+def certa(r):
+    filtro = r.get("Filter") or {}
+    return (r.get("Status") == "Enabled" and r.get("Expiration") == {"Days": int(os.environ["PRAZO"])}
+            and "NoncurrentVersionExpiration" not in r and "DelMarkerExpiration" not in r
+            and not r.get("Prefix") and not filtro.get("Prefix") and "Tag" not in filtro and "And" not in filtro)
+sys.exit(0 if len(regras) == 1 and certa(regras[0]) else 1)'
+}
+if regra_unica_de_expiracao "$BUCKET_ENVIO_TERMOS" "$PRAZO_ENVIO_TERMOS_DIAS"; then
+    log "Expiração de $PRAZO_ENVIO_TERMOS_DIAS dias já presente em $BUCKET_ENVIO_TERMOS"
+else
+    log "Ajustando a expiração de $BUCKET_ENVIO_TERMOS para $PRAZO_ENVIO_TERMOS_DIAS dias"
+    printf '{"Rules":[{"ID":"expira-envio","Status":"Enabled","Expiration":{"Days":%s}}]}' "$PRAZO_ENVIO_TERMOS_DIAS" |
+        mc_com_entrada ilm rule import "uniplus/$BUCKET_ENVIO_TERMOS"
+fi
+regra_unica_de_expiracao "$BUCKET_ENVIO_TERMOS" "$PRAZO_ENVIO_TERMOS_DIAS" ||
+    falha "$BUCKET_ENVIO_TERMOS sem a regra única de expiração de $PRAZO_ENVIO_TERMOS_DIAS dias — o provisionamento não pode continuar"
 
 # --- Políticas e usuários -----------------------------------------------------
 mc admin policy create uniplus arquivos-candidato-api /politicas/arquivos-candidato-api.policy.json
 mc admin policy create uniplus arquivos-candidato-verificador /politicas/arquivos-candidato-verificador.policy.json
+mc admin policy create uniplus termos-banca-api /politicas/termos-banca-api.policy.json
+mc admin policy create uniplus termos-banca-verificador /politicas/termos-banca-verificador.policy.json
 # `user add` é idempotente (reaplica a senha do Vault); o attach só quando falta.
-mc_sh 'mc admin user add uniplus "$API_ACCESS" "$API_SECRET" && mc admin user add uniplus "$VER_ACCESS" "$VER_SECRET"'
-tem_politica() {
-    mc admin user info uniplus "$1" --json | grep "\"policyName\":\"[^\"]*$2" >/dev/null
-}
+mc_sh 'mc admin user add uniplus "$API_ACCESS" "$API_SECRET" && mc admin user add uniplus "$VER_ACCESS" "$VER_SECRET" && mc admin user add uniplus "$TERMOS_ACCESS" "$TERMOS_SECRET"'
 anexar() {
     tem_politica "$1" "$2" || mc admin policy attach uniplus "$2" --user "$1"
     tem_politica "$1" "$2" || falha "usuário $1 deveria ter a política $2"
 }
 anexar "$api_access" arquivos-candidato-api
 anexar "$ver_access" arquivos-candidato-verificador
+# O verificador usa uma só credencial para os dois usos; a API, uma para cada.
+anexar "$ver_access" termos-banca-verificador
+anexar "$termos_access" termos-banca-api
+conferir_politicas "$api_access" arquivos-candidato-api
+conferir_politicas "$termos_access" termos-banca-api
+conferir_politicas "$ver_access" arquivos-candidato-verificador termos-banca-verificador
 log "Usuários do MinIO (conferir: ninguém além dos serviços e do root):"
 mc admin user list uniplus
 
 # --- CORS: origem do web e ETag exposto ---------------------------------------
-log "Conferindo o CORS do bucket de envio"
-cabecalhos=$(curl -sS -D - -o /dev/null -H "Origin: $ORIGEM_WEB" "$MINIO_SCHEME://$MINIO_HOST:9000/$BUCKET_ENVIO/_cors")
-grep -qi "^access-control-allow-origin: $ORIGEM_WEB" <<<"$cabecalhos" || falha "CORS não libera $ORIGEM_WEB"
-grep -qi '^access-control-expose-headers:.*etag' <<<"$cabecalhos" || falha "CORS não expõe o ETag"
+for bucket in "$BUCKET_ENVIO" "$BUCKET_ENVIO_TERMOS"; do
+    log "Conferindo o CORS de $bucket"
+    cabecalhos=$(curl -sS -D - -o /dev/null -H "Origin: $ORIGEM_WEB" "$MINIO_SCHEME://$MINIO_HOST:9000/$bucket/_cors")
+    grep -qi "^access-control-allow-origin: $ORIGEM_WEB" <<<"$cabecalhos" || falha "CORS de $bucket não libera $ORIGEM_WEB"
+    grep -qi '^access-control-expose-headers:.*etag' <<<"$cabecalhos" || falha "CORS de $bucket não expõe o ETag"
+done
 
 # --- Audit --------------------------------------------------------------------
 if [[ -n "$AUDIT_WEBHOOK_ENDPOINT" ]]; then
@@ -266,4 +333,4 @@ else
 fi
 
 shred -u "$mc_env" 2>/dev/null || rm -f "$mc_env"
-log "Armazenamento dos arquivos do candidato provisionado: $BUCKET_ENVIO e $BUCKET_DEFINITIVO."
+log "Armazenamento provisionado: $BUCKET_ENVIO, $BUCKET_DEFINITIVO, $BUCKET_ENVIO_TERMOS e $BUCKET_DEFINITIVO_TERMOS."

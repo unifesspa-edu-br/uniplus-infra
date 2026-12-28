@@ -17,6 +17,7 @@ MOUNT_PLATAFORMA="plataforma-$AMBIENTE-transit"
 CHAVES_AES_UNIPLUS=(
     uniplus-selecao-identificadores-aesgcm
     uniplus-selecao-sensiveis-aesgcm
+    uniplus-selecao-contatos-aesgcm
     uniplus-discentes-identificadores-aesgcm
     uniplus-idempotency-aesgcm
     uniplus-email-aesgcm
