@@ -126,9 +126,11 @@ Um mount Transit por sistema e ambiente. O mount genérico `transit/` deixa de e
 | Mount | Chaves | Quem usa | Operações |
 |---|---|---|---|
 | `uniplus-<amb>-transit` | `uniplus-selecao-identificadores-aesgcm`, `uniplus-selecao-sensiveis-aesgcm`, `uniplus-discentes-identificadores-aesgcm`, `uniplus-idempotency-aesgcm`, `uniplus-email-aesgcm`, `uniplus-configuracao-identificadores-aesgcm`, `uniplus-configuracao-contatos-aesgcm` | `uniplus-api-host` (namespace `uniplus`) | `encrypt`, `decrypt` |
-| `uniplus-<amb>-transit` | `uniplus-selecao-identificadores-hmac`, `uniplus-selecao-sensiveis-hmac`, `uniplus-configuracao-identificadores-hmac`, `instalacao-codigo` | `uniplus-api-host` | `hmac` (e `hmac/<chave>/<algoritmo>`) |
+| `uniplus-<amb>-transit` | `uniplus-selecao-identificadores-hmac`, `uniplus-selecao-sensiveis-hmac`, `uniplus-selecao-confirmacao-hmac`, `uniplus-configuracao-identificadores-hmac`, `instalacao-codigo` | `uniplus-api-host` | `hmac` (e `hmac/<chave>/<algoritmo>`) |
 | `geo-<amb>-transit` | `geo-idempotency-aesgcm`, `geo-cursor-aesgcm` | `unifesspa-geo-api` (namespace `geo`) | `encrypt`, `decrypt` |
 | `plataforma-<amb>-transit` | `uniplus-kes-kek` | KES (namespace `kes`) | `encrypt`, `decrypt` |
+
+Num Vault já em uso, `configurar-vault.sh` cria só a chave que falta e regrava a permissão das APIs com a lista atual; as chaves existentes não são trocadas, e o roteiro só confirma que a exclusão delas está bloqueada. A chave nova tem de existir antes de a versão da API que a usa entrar no ar.
 
 Todas as operações são `update` sobre `<mount>/<operação>/<chave>`. O `uniplus-api-portal` não cifra (o `Program.cs` dele não registra a cifragem), então não tem role nem política. A `uniplus-kes-kek` mantém o nome porque protege arquivos já cifrados; onde ela já existe no mount `transit/`, move-se com `vault secrets move transit/ plataforma-<amb>-transit/` **antes** de rodar `configurar-vault.sh`, que recusa seguir enquanto ela estiver lá.
 

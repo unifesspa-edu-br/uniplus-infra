@@ -59,6 +59,9 @@ jobs:
       - name: Conferir o período da sessão dos apps web contra o realm
         run: make periodo-da-sessao-do-web-teste
 
+      - name: Testar as chaves do Transit do Vault
+        run: make transit-teste
+
   shellcheck:
     name: ShellCheck
     runs-on: ubuntu-latest
