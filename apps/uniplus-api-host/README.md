@@ -112,3 +112,24 @@ quando forem expostos no mesmo domínio.
 | `uniplusApiHost.schemaRegistry.url` | `""` | Feature off; ver bloco Kafka acima |
 | `uniplusApiHost.oidc.enabled` | `true` | Bearer validation apenas — o Host não se autentica como client M2M contra nada |
 | `uniplusApiHost.ingress.pathPrefixes` | `[]` | Lista opcional de subpaths do Host. Cada item gera `Host() && PathPrefix()` sem `StripPrefix`; vazia mantém `Host()` puro |
+
+## Identidade da API para Google Workspace
+
+O bloco `uniplusApiHost.googleWorkspace` começa desabilitado. Ao habilitá-lo,
+informe a audiência HTTPS do provedor de federação, o endereço da conta de
+serviço do Google Cloud e o endereço da conta organizadora do Workspace.
+O token fica no contêiner da API em `/var/run/uniplus-google/token`. O valor
+`GoogleWorkspace__ProxyUrl` destina-se aos clientes HTTP da integração.
+
+Quando o Job de migrations está ligado, a API só pode habilitar o Google após
+separar as ServiceAccounts. Em um primeiro sync, ligue apenas
+`migrationJob.serviceAccount.create`. Depois de confirmar que a nova conta
+existe, configure a role do Vault, se necessário, e ligue
+`migrationJob.serviceAccount.use` em um segundo sync. O Job PreSync encontra
+assim a conta antes de executar. O Job mantém a política de rede anterior e
+recebe apenas o token necessário ao seu próprio fluxo.
+
+O proxy interno aceita apenas CONNECT na porta 443 para os endereços Google
+listados na configuração. Sua política de rede permite conexões só de pods da
+API com a integração habilitada. Para reverter, desligue o bloco Google antes
+de voltar o Job a usar a mesma conta da API.

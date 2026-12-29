@@ -59,6 +59,47 @@ houve e onde.
 {{- end -}}
 {{- end -}}
 
+{{- define "uniplusApiHost.migrationServiceAccountName" -}}
+{{- if .Values.uniplusApiHost.migrationJob.serviceAccount.use -}}
+{{- required "migrationJob.serviceAccount.name é obrigatório quando use=true" .Values.uniplusApiHost.migrationJob.serviceAccount.name -}}
+{{- else -}}
+{{- include "uniplusApiHost.serviceAccountName" . -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "uniplusApiHost.googleProxyName" -}}
+{{- printf "%s-google-proxy" ((include "uniplusApiHost.fullname" .) | trunc 50 | trimSuffix "-") -}}
+{{- end -}}
+
+{{- define "uniplusApiHost.googleProxySelector" -}}
+app.kubernetes.io/name: google-workspace-proxy
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end -}}
+
+{{- define "uniplusApiHost.googleProxyLabels" -}}
+{{ include "uniplusApiHost.googleProxySelector" . }}
+app.kubernetes.io/version: "7.7"
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+app.kubernetes.io/part-of: uniplus
+{{- end -}}
+
+{{- define "uniplusApiHost.googleProxyConfig" -}}
+http_port 3128
+pid_filename none
+coredump_dir /tmp
+shutdown_lifetime 1 seconds
+access_log none
+cache_log /dev/null
+cache deny all
+
+acl google_workspace dstdomain -n sts.googleapis.com iamcredentials.googleapis.com oauth2.googleapis.com www.googleapis.com calendar.googleapis.com meet.googleapis.com
+acl https port 443
+http_access deny !CONNECT
+http_access deny !https
+http_access allow google_workspace
+http_access deny all
+{{- end -}}
+
 {{/* Nomes dos Secrets sintetizados pelo ESO. */}}
 {{- define "uniplusApiHost.postgresSecretName" -}}
 {{ include "uniplusApiHost.fullname" . }}-postgres

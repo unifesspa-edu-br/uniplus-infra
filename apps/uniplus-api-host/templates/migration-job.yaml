@@ -111,7 +111,7 @@ spec:
         {{- include "uniplusApiHost.labels" . | nindent 8 }}
     spec:
       restartPolicy: Never
-      serviceAccountName: {{ include "uniplusApiHost.serviceAccountName" . }}
+      serviceAccountName: {{ include "uniplusApiHost.migrationServiceAccountName" . }}
       {{- with .Values.uniplusApiHost.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -151,7 +151,12 @@ spec:
                    e-mail do Deployment. Mensageria não entra: ver
                    uniplusApiHost.envMensageria. Kafka em branco desliga o
                    transporte, e sem ele a API não exige registro de esquemas. */}}
-            {{- include "uniplusApiHost.env" . | nindent 12 }}
+            {{- $envContext := . }}
+            {{- with .Values.uniplusApiHost.migrationJob.vaultKubernetesRole }}
+            {{- $envContext = deepCopy $ }}
+            {{- $_ := set $envContext.Values.uniplusApiHost.encryption "kubernetesRole" . }}
+            {{- end }}
+            {{- include "uniplusApiHost.env" $envContext | nindent 12 }}
             - name: Kafka__BootstrapServers
               value: " "
             - name: UniPlus__Migrations__Mode

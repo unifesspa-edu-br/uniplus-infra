@@ -76,6 +76,15 @@ uniplusApiHost:
   migrationJob:
     enabled: false
 
+    # A conta é criada em Sync. Habilite create em um sync anterior ao que
+    # seleciona a conta dedicada para o Job PreSync.
+    serviceAccount:
+      create: false
+      name: uniplus-api-host-migrations
+      use: false
+    # Opcional. Permite vincular a conta de migrations a uma role própria do Vault.
+    vaultKubernetesRole: ""
+
     # Migration que falha não melhora com nova tentativa: o motivo costuma ser
     # schema ou dado, não instabilidade. Zero mantém o diagnóstico imediato.
     backoffLimit: 0
@@ -109,6 +118,12 @@ uniplusApiHost:
     # bound_service_account_names, encontre esta SA independente do release.
     create: true
     name: uniplus-api-host
+
+  googleWorkspace:
+    enabled: false
+    audience: ""
+    serviceAccountEmail: ""
+    organizerEmail: ""
 
   # Cifragem (UniPlus:Encryption). Default Provider=local exige LocalKey via
   # env/Secret (dev e CI). Com Provider=vault a API usa o Transit do próprio sistema:
