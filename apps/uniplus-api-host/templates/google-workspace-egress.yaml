@@ -1,0 +1,153 @@
+{{- if and .Values.uniplusApiHost.enabled .Values.uniplusApiHost.googleWorkspace.enabled }}
+{{- $name := include "uniplusApiHost.googleProxyName" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "uniplusApiHost.googleProxyLabels" . | nindent 4 }}
+data:
+  squid.conf: |
+    {{- include "uniplusApiHost.googleProxyConfig" . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "uniplusApiHost.googleProxyLabels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "uniplusApiHost.googleProxySelector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "uniplusApiHost.googleProxyLabels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "uniplusApiHost.googleProxyConfig" . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 584792
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: squid
+          image: "docker.io/ubuntu/squid:7.2-26.04_stable@sha256:804e006966ccaf619cc08a95f1a87a4baad89bf653c0b4737311d3d33e25b6e3"
+          command: ["/usr/sbin/squid-gnutls"]
+          args: ["-N", "-f", "/etc/uniplus-google-proxy/squid.conf"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: proxy
+              containerPort: 3128
+          readinessProbe:
+            tcpSocket:
+              port: proxy
+          livenessProbe:
+            tcpSocket:
+              port: proxy
+          resources:
+            requests:
+              cpu: 25m
+              memory: 48Mi
+            limits:
+              cpu: 200m
+              memory: 192Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/uniplus-google-proxy
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $name }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "uniplusApiHost.googleProxyLabels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "uniplusApiHost.googleProxySelector" . | nindent 4 }}
+  ports:
+    - name: proxy
+      port: 3128
+      targetPort: proxy
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "uniplusApiHost.googleProxyLabels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "uniplusApiHost.googleProxySelector" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "uniplusApiHost.selectorLabels" . | nindent 14 }}
+              uniplus.unifesspa.edu.br/google-workspace-client: "true"
+      ports:
+        - protocol: TCP
+          port: 3128
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 224.0.0.0/3
+      ports:
+        - protocol: TCP
+          port: 443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-client
+  labels:
+    {{- include "uniplusApiHost.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "uniplusApiHost.selectorLabels" . | nindent 6 }}
+      uniplus.unifesspa.edu.br/google-workspace-client: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "uniplusApiHost.googleProxySelector" . | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: 3128
+{{- end }}
