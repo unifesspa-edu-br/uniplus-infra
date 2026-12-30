@@ -13,3 +13,17 @@ metadata:
     helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 spec:
 {{ .Files.Get "rules/uniplus-email-governanca.yaml" | indent 2 }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: uniplus-prazos
+  labels:
+    app.kubernetes.io/name: uniplus-prazos
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/part-of: uniplus
+    helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
+spec:
+{{ .Files.Get "rules/uniplus-prazos.yaml" | indent 2 }}

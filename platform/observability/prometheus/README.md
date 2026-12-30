@@ -24,7 +24,8 @@ com o Grafana desligado (tem [chart próprio](../grafana/README.md)).
   alertas (receptor `null`). O namespace `observability-prometheus` precisa constar dos namespaces
   permitidos do store `plataforma`, inclusive nos values do repositório de implantação.
 - **Alertas do Uni+:** `PrometheusRule` `uniplus-email-governanca` (envio de e-mail e governança de
-  perfis da uniplus-api), com as regras em `rules/` e os testes em `tests/`.
+  perfis da uniplus-api) e `uniplus-prazos` (encerramento de prazos), com as regras em `rules/` e
+  os testes em `tests/`.
 - **Seleção:** aceita ServiceMonitors, PodMonitors e regras de qualquer namespace
   (`*SelectorNilUsesHelmValues: false`).
 
@@ -66,6 +67,20 @@ docker run --rm --entrypoint promtool -v "$PWD:/w" -w /w prom/prometheus:v3.11.0
 ```
 
 O painel de acompanhamento é o `Uni+ — E-mail e governança`, no chart do Grafana.
+
+## Alerta de encerramento de prazos
+
+`UniplusPrazosFalhasDeLeitura` tem severidade `warning` e alerta quando há três ou mais falhas
+de leitura em 10 minutos para o mesmo processo seletivo e a mesma rotina. O alerta termina quando
+as falhas ficam abaixo desse limite no período.
+
+```bash
+cd platform/observability/prometheus
+docker run --rm --entrypoint promtool -v "$PWD:/w" -w /w prom/prometheus:v3.11.0 \
+  check rules rules/uniplus-prazos.yaml
+docker run --rm --entrypoint promtool -v "$PWD:/w" -w /w prom/prometheus:v3.11.0 \
+  test rules tests/uniplus-prazos.test.yaml
+```
 
 ## O que o ambiente define
 

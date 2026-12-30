@@ -1,0 +1,112 @@
+rule_files:
+  - ../rules/uniplus-prazos.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: falhas a cada minuto geram alerta e o alerta termina quando param
+    interval: 1m
+    input_series:
+      - series: 'uniplus_selecao_prazos_falhas_de_leitura_total{processo_id="processo-1",rotina="formularios"}'
+        values: '0+1x10 10+0x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: UniplusPrazosFalhasDeLeitura
+        exp_alerts:
+          - exp_labels: {processo_id: processo-1, rotina: formularios, severity: warning, sistema: uniplus}
+            exp_annotations:
+              summary: Falhas repetidas na leitura de um processo seletivo
+              description: >-
+                A rotina formularios falhou repetidas vezes ao ler o processo
+                seletivo processo-1. Enquanto a leitura falhar, os prazos
+                vencidos desse processo não são encerrados.
+              o_que_fazer: >-
+                Procurar no registro da API o identificador do processo seletivo e o
+                tipo da falha para identificar e corrigir a causa.
+      - eval_time: 20m
+        alertname: UniplusPrazosFalhasDeLeitura
+        exp_alerts: []
+
+  - name: contador novo com falhas a cada minuto gera alerta
+    interval: 1m
+    input_series:
+      - series: 'uniplus_selecao_prazos_falhas_de_leitura_total{processo_id="processo-1",rotina="formularios"}'
+        values: '_ _ 1+1x8'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: UniplusPrazosFalhasDeLeitura
+        exp_alerts:
+          - exp_labels: {processo_id: processo-1, rotina: formularios, severity: warning, sistema: uniplus}
+            exp_annotations:
+              summary: Falhas repetidas na leitura de um processo seletivo
+              description: >-
+                A rotina formularios falhou repetidas vezes ao ler o processo
+                seletivo processo-1. Enquanto a leitura falhar, os prazos
+                vencidos desse processo não são encerrados.
+              o_que_fazer: >-
+                Procurar no registro da API o identificador do processo seletivo e o
+                tipo da falha para identificar e corrigir a causa.
+
+  - name: falhas de duas instâncias do mesmo processo e rotina geram um alerta
+    interval: 1m
+    input_series:
+      - series: 'uniplus_selecao_prazos_falhas_de_leitura_total{processo_id="processo-1",rotina="formularios",instance="api-1"}'
+        values: '_ _ 1 2 2 3 3 3 3 3 3'
+      - series: 'uniplus_selecao_prazos_falhas_de_leitura_total{processo_id="processo-1",rotina="formularios",instance="api-2"}'
+        values: '_ _ 1 1 2 2 3 3 3 3 3'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: UniplusPrazosFalhasDeLeitura
+        exp_alerts:
+          - exp_labels: {processo_id: processo-1, rotina: formularios, severity: warning, sistema: uniplus}
+            exp_annotations:
+              summary: Falhas repetidas na leitura de um processo seletivo
+              description: >-
+                A rotina formularios falhou repetidas vezes ao ler o processo
+                seletivo processo-1. Enquanto a leitura falhar, os prazos
+                vencidos desse processo não são encerrados.
+              o_que_fazer: >-
+                Procurar no registro da API o identificador do processo seletivo e o
+                tipo da falha para identificar e corrigir a causa.
+
+  - name: duas falhas em dez minutos não geram alerta
+    interval: 1m
+    input_series:
+      - series: 'uniplus_selecao_prazos_falhas_de_leitura_total{processo_id="processo-1",rotina="formularios"}'
+        values: '0x4 1x1 2x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: UniplusPrazosFalhasDeLeitura
+        exp_alerts: []
+
+  - name: uma falha isolada não gera alerta
+    interval: 1m
+    input_series:
+      - series: 'uniplus_selecao_prazos_falhas_de_leitura_total{processo_id="processo-1",rotina="formularios"}'
+        values: '0x4 1x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: UniplusPrazosFalhasDeLeitura
+        exp_alerts: []
+
+  - name: uma falha em cada processo não gera alerta
+    interval: 1m
+    input_series:
+      - series: 'uniplus_selecao_prazos_falhas_de_leitura_total{processo_id="processo-1",rotina="formularios"}'
+        values: '0x4 1x15'
+      - series: 'uniplus_selecao_prazos_falhas_de_leitura_total{processo_id="processo-2",rotina="formularios"}'
+        values: '0x4 1x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: UniplusPrazosFalhasDeLeitura
+        exp_alerts: []
+
+  - name: reinício do contador não gera alerta falso
+    interval: 1m
+    input_series:
+      - series: 'uniplus_selecao_prazos_falhas_de_leitura_total{processo_id="processo-1",rotina="convocacoes"}'
+        values: '100x3 101x1 0x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: UniplusPrazosFalhasDeLeitura
+        exp_alerts: []
