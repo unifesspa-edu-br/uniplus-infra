@@ -1,0 +1,20 @@
+groups:
+  - name: uniplus-prazos
+    rules:
+      # increase estima o aumento: duas falhas podem resultar em 2,22. A rotina roda
+      # a cada minuto e a primeira amostra de um contador novo não conta, atrasando
+      # o alerta em cerca de um minuto.
+      - alert: UniplusPrazosFalhasDeLeitura
+        expr: sum by (processo_id, rotina) (increase(uniplus_selecao_prazos_falhas_de_leitura_total[10m])) >= 3
+        labels:
+          severity: warning
+          sistema: uniplus
+        annotations:
+          summary: Falhas repetidas na leitura de um processo seletivo
+          description: >-
+            A rotina {{ $labels.rotina }} falhou repetidas vezes ao ler o processo
+            seletivo {{ $labels.processo_id }}. Enquanto a leitura falhar, os prazos
+            vencidos desse processo não são encerrados.
+          o_que_fazer: >-
+            Procurar no registro da API o identificador do processo seletivo e o
+            tipo da falha para identificar e corrigir a causa.
