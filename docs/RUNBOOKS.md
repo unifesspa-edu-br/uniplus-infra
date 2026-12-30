@@ -186,7 +186,12 @@ AMBIENTE=hml INFRA_FQDN="<nome-da-vm-de-dados>" INFRA_IP="<endereco-da-vm-de-dad
 10. **Aplicações:** sincronizar as demais Applications, uma a uma, incluindo o KES com
     `uniplus-documentos-das-bancas` em `kes.outrasChaves`. Depois do KES saudável, rodar
     `provisionar-arquivos-candidato.sh` na infraestrutura, com `PRAZO_ENVIO_TERMOS_DIAS`
-    definido para o prazo de retenção dos envios não verificados.
+    definido para o prazo de retenção dos envios não verificados. Informe também `KES_HOST`
+    com o nome ou endereço presente no certificado servido pelo KES e `KES_CA_FILE` com o
+    caminho legível do certificado de confiança. Com certificado próprio, use o certificado
+    do próprio KES; com certificado do domínio, use a cadeia da autoridade que o assinou.
+    Os dois dados são obrigatórios também em `--dry-run`. A conexão confere o certificado
+    e o endereço antes de acessar o Vault ou alterar o armazenamento.
 
 Em um ambiente que já existe, para preparar os termos das bancas, execute o passo 5,
 `provisionar-verificacao.sh` do passo 6 e a preparação do KES e dos arquivos do passo 10,

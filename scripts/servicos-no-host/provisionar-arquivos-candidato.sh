@@ -24,7 +24,8 @@
 # Uso: AMBIENTE=prd ./provisionar-arquivos-candidato.sh [--dry-run]
 #
 # Variáveis (as de lib-comum.sh valem aqui):
-#   KES_HOST                nome do KES (default: FQDN da VM de aplicação)
+#   KES_HOST                nome ou endereço presente no certificado do KES (obrigatório)
+#   KES_CA_FILE             certificado do KES ou da autoridade que o assinou (obrigatório)
 #   MINIO_TLS_DIR           diretório do certificado do MinIO (default $DATA_BASE/minio/tls)
 #   VAULT_URL               ver lib-vault.sh
 #   ORIGEM_WEB              origem do web para o CORS (obrigatória em hml)
@@ -43,6 +44,8 @@ source "$SCRIPT_DIR/lib-conferencias-minio.sh"
 
 mostrar_uso() {
     echo "Uso: AMBIENTE=prd $0 [--dry-run]"
+    echo "Informe KES_HOST com o nome ou endereço do certificado do KES e KES_CA_FILE com o caminho do certificado de confiança."
+    echo "Para certificado próprio, informe o certificado do KES; para certificado do domínio, informe a cadeia de confiança."
 }
 
 analisar_argumentos "$@"
@@ -51,6 +54,10 @@ exigir_infra_fqdn
 exigir_variavel INFRA_IP "endereço da VM de dados"
 exigir_app_fqdn
 exigir_variavel ORIGEM_WEB "origem do web"
+KES_HOST="${KES_HOST:-}"
+KES_CA_FILE="${KES_CA_FILE:-}"
+exigir_variavel KES_HOST "nome ou endereço do KES presente no certificado"
+exigir_variavel KES_CA_FILE "caminho do certificado de confiança do KES"
 # Sem valor assumido: repetir o roteiro sem o prazo não pode encurtar o do ambiente.
 PRAZO_ENVIO_TERMOS_DIAS="${PRAZO_ENVIO_TERMOS_DIAS:-}"
 exigir_variavel PRAZO_ENVIO_TERMOS_DIAS "prazo, em dias, dos termos das bancas ainda não verificados"
@@ -58,20 +65,21 @@ if ! [[ "$PRAZO_ENVIO_TERMOS_DIAS" =~ ^[1-9][0-9]{0,3}$ ]]; then
     echo "ERRO: PRAZO_ENVIO_TERMOS_DIAS deve ser um número inteiro de dias, de 1 a 9999. Nada foi alterado." >&2
     exit 1
 fi
+[[ -f "$KES_CA_FILE" && -r "$KES_CA_FILE" ]] || { echo "ERRO: KES_CA_FILE não existe ou não é legível." >&2; exit 1; }
+openssl x509 -in "$KES_CA_FILE" -noout >/dev/null 2>&1 || { echo "ERRO: KES_CA_FILE não contém um certificado válido." >&2; exit 1; }
 if $DRY_RUN; then
     echo "[DRY-RUN] provisionaria o KES, os buckets e os usuários do MinIO"
     echo "[DRY-RUN] o envio dos termos das bancas apagaria o que passa de $PRAZO_ENVIO_TERMOS_DIAS dias"
+    echo "[DRY-RUN] KES_HOST=$KES_HOST KES_CA_FILE=$KES_CA_FILE"
     exit 0
 fi
 
 definir_url_do_vault
 HOST_IP="$INFRA_IP"
-KES_HOST="${KES_HOST:-$APP_FQDN}"
 MINIO_HOST="$INFRA_FQDN"
 MINIO_SCHEME=https
 MINIO_TLS_DIR="${MINIO_TLS_DIR:-$DATA_BASE/minio/tls}"
 MINIO_PUBLIC_HOST="$INFRA_FQDN"
-KES_CA_FILE="$TLS_BUNDLE"
 export MINIO_TLS_DIR MINIO_PUBLIC_HOST
 AUDIT_WEBHOOK_ENDPOINT="${AUDIT_WEBHOOK_ENDPOINT:-}"
 AUDIT_WEBHOOK_TOKEN="${AUDIT_WEBHOOK_TOKEN:-}"
@@ -96,10 +104,29 @@ falha() { echo "ERRO: $*" >&2; exit 1; }
 tmpdir=$(mktemp -d)
 chmod 700 "$tmpdir"
 cleanup() {
-    vault_desconectar 2>/dev/null || true
+    if declare -F vault_desconectar >/dev/null; then
+        vault_desconectar 2>/dev/null || true
+    fi
     rm -rf "$tmpdir"
 }
 trap cleanup EXIT
+cp "$KES_CA_FILE" "$tmpdir/kes.crt"
+
+# Confere a conexão antes de acessar o Vault ou alterar o armazenamento: a cadeia e o
+# nome do certificado são validados pelo curl, e um erro deles não se resolve esperando.
+log "Aguardando o KES em https://$KES_HOST:$KES_PORT"
+tentativa=0
+while :; do
+    codigo=0
+    curl --disable -fsS --max-time 5 --cacert "$tmpdir/kes.crt" "https://$KES_HOST:$KES_PORT/v1/ready" >/dev/null || codigo=$?
+    [[ "$codigo" -ne 0 ]] || break
+    case "$codigo" in
+        3|35|51|58|60|77|80|82|83|90|91) falha "endereço inválido ou falha de TLS ou de certificado na conexão com o KES (curl $codigo). Confira KES_HOST e KES_CA_FILE." ;;
+    esac
+    tentativa=$((tentativa + 1))
+    [[ "$tentativa" -lt 60 ]] || falha "KES não respondeu em 5 min (Application platform-kes sincronizada? NetworkPolicy do hostPort?)"
+    sleep 5
+done
 
 # shellcheck source=lib-vault.sh
 source "$SCRIPT_DIR/lib-vault.sh"
@@ -110,11 +137,6 @@ done
 vault_conectar "$tmpdir"
 
 # --- Segredos do Vault (só em memória/tmpdir 0700) ----------------------------
-if [[ -n "$KES_CA_FILE" ]]; then
-    kes_cert=$(cat "$KES_CA_FILE")
-else
-    kes_cert=$(vault_get plataforma/kes/server cert) || falha "certificado do KES ausente no Vault (rodar provisionar-verificacao.sh)"
-fi
 kes_key_minio=$(vault_get plataforma/kes/api-keys minio) || falha "chave de API do MinIO no KES ausente no Vault"
 kes_key_provisioner=$(vault_get plataforma/kes/api-keys provisioner) || falha "chave de API do provisioner no KES ausente no Vault"
 api_access=$(vault_get uniplus/minio/arquivos-candidato-api access_key) || falha "credencial da API ausente no Vault"
@@ -123,16 +145,6 @@ ver_access=$(vault_get uniplus/minio/arquivos-candidato-verificador access_key) 
 ver_secret=$(vault_get uniplus/minio/arquivos-candidato-verificador secret_key) || falha "credencial do verificador ausente no Vault"
 termos_access=$(vault_get uniplus/minio/termos-banca-api access_key) || falha "credencial dos termos das bancas ausente no Vault (rodar provisionar-verificacao.sh)"
 termos_secret=$(vault_get uniplus/minio/termos-banca-api secret_key) || falha "credencial dos termos das bancas ausente no Vault (rodar provisionar-verificacao.sh)"
-printf '%s\n' "$kes_cert" >"$tmpdir/kes.crt"
-
-# --- KES no ar ----------------------------------------------------------------
-log "Aguardando o KES em https://$KES_HOST:$KES_PORT"
-tentativa=0
-until curl -fsS --max-time 5 --cacert "$tmpdir/kes.crt" "https://$KES_HOST:$KES_PORT/v1/ready" >/dev/null 2>&1; do
-    tentativa=$((tentativa + 1))
-    [[ "$tentativa" -lt 60 ]] || falha "KES não respondeu em 5 min (Application platform-kes sincronizada? NetworkPolicy do hostPort?)"
-    sleep 5
-done
 
 # --- Chave mestra -------------------------------------------------------------
 # A identidade provisioner é a única autorizada a criar. "Já existe" é o estado

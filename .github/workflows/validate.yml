@@ -71,6 +71,9 @@ jobs:
       - name: Testar as conferências do MinIO
         run: make conferencias-minio-teste
 
+      - name: Testar o certificado do KES no armazenamento
+        run: bash scripts/testar-arquivos-candidato.sh
+
   shellcheck:
     name: ShellCheck
     runs-on: ubuntu-latest
