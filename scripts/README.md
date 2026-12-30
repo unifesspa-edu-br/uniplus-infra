@@ -5,6 +5,7 @@ Scripts de operação do ambiente `uniplus-prd` (duas VMs: aplicação e infraes
 | Script | Função |
 |--------|--------|
 | `validate-rfc1123.py` | Valida nomes RFC 1123 em todos os charts (consumido pelo CI) |
+| `testar-arquivos-candidato.sh` | Confere o certificado e o endereço do KES no preparo do armazenamento |
 
 ## `servicos-no-host/`
 
