@@ -54,6 +54,13 @@ Para ligar, prepare a chave `uniplus-selecao-confirmacao-hmac` no Vault e a
 versão da API, configure `OPCIONAL` e receba um código; depois configure
 `OBRIGATORIO`. Os dois últimos valores exigem `uniplusApiHost.email.enabled: true`.
 
+## Aviso da sessão da banca
+
+`uniplusApiHost.selecao.avisoDaSessao.enderecoDosAgendamentos` informa o endereço
+da página Meus agendamentos do portal para o e-mail de aviso. É opcional e vem
+vazio; quando informado, deve ser uma URL absoluta HTTPS sem credenciais,
+parâmetros ou fragmento.
+
 ## Kafka: sempre `Kafka__BootstrapServers` setado, nunca omitido
 
 Diferente do chart `uniplus-api-portal` (que omite a env var

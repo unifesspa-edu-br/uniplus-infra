@@ -404,6 +404,27 @@ indentação do include e produziria itens fora da lista.
 {{- end }}
 - name: Selecao__ConfirmacaoDoEmailDaBanca__PedidoDeConfirmacao
   value: {{ $pedido | quote }}
+{{- $aviso := dig "avisoDaSessao" dict $selecao }}
+{{- if not (kindIs "map" $aviso) }}{{- $aviso = dict }}{{- end }}
+{{- $endereco := dig "enderecoDosAgendamentos" "" $aviso }}
+{{- if eq $endereco nil }}{{- $endereco = "" }}{{- end }}
+{{- if not (and (kindIs "string" $endereco) (eq $endereco "")) }}
+{{- if not (and (kindIs "string" $endereco) (regexMatch `^https://[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*(:[0-9]+)?(/[^?#[:space:]\\]*)?$` $endereco)) }}
+{{- $recebido := printf "%v" $endereco }}
+{{- if contains "@" $recebido }}{{- $recebido = "valor omitido" }}{{- end }}
+{{- fail (printf "uniplusApiHost.selecao.avisoDaSessao.enderecoDosAgendamentos deve ser uma URL absoluta https, sem credenciais, parâmetros ou fragmento; recebido: %s" $recebido) }}
+{{- end }}
+{{- $autoridadeDoAviso := regexFind `^https://[^/]+` $endereco }}
+{{- if regexMatch `(?i)^https://meet\.google\.com(:|$)` $autoridadeDoAviso }}
+{{- fail (printf "uniplusApiHost.selecao.avisoDaSessao.enderecoDosAgendamentos não pode apontar para o Google Meet; recebido: %s" $endereco) }}
+{{- end }}
+{{- $portaDoAviso := regexFind `:[0-9]+$` $autoridadeDoAviso }}
+{{- if and $portaDoAviso (not (regexMatch `^:0*([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$` $portaDoAviso)) }}
+{{- fail (printf "uniplusApiHost.selecao.avisoDaSessao.enderecoDosAgendamentos deve ter porta entre 1 e 65535; recebido: %s" $endereco) }}
+{{- end }}
+- name: Selecao__AvisoDaSessao__EnderecoDosAgendamentos
+  value: {{ $endereco | quote }}
+{{- end }}
 {{- if .Values.uniplusApiHost.oidc.enabled }}
 # === OIDC (Auth:* binding — bearer validation apenas; o host não
 # se autentica como client M2M contra nada — Schema Registry/Kafka

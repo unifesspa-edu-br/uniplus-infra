@@ -65,6 +65,9 @@ jobs:
       - name: Testar confirmação do e-mail da banca
         run: make confirmacao-do-email-teste
 
+      - name: Testar o endereço do aviso da sessão
+        run: make aviso-da-sessao-teste
+
       - name: Testar a configuração dos termos das bancas
         run: make termos-da-banca-teste
 

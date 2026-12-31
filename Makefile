@@ -178,8 +178,12 @@ transit-teste:  ## Testa as chaves e a permissão do Transit com um Vault simula
 confirmacao-do-email-teste:  ## Testa a confirmação do e-mail da banca
 	@bash scripts/testar-confirmacao-do-email-chart.sh
 
+.PHONY: aviso-da-sessao-teste
+aviso-da-sessao-teste:  ## Testa o endereço do aviso da sessão
+	@bash scripts/testar-aviso-da-sessao-chart.sh
+
 .PHONY: validate
-validate: helm-deps lint schema-validate routing-validate prod-render-check traefik-filtros-teste periodo-da-sessao-do-web-teste transit-teste confirmacao-do-email-teste termos-da-banca-teste conferencias-minio-teste  ## Lint + render de templates contra schemas
+validate: helm-deps lint schema-validate routing-validate prod-render-check traefik-filtros-teste periodo-da-sessao-do-web-teste transit-teste confirmacao-do-email-teste aviso-da-sessao-teste termos-da-banca-teste conferencias-minio-teste  ## Lint + render de templates contra schemas
 # Ordem importa: helm-deps PRIMEIRO popula charts/ — sem isso, helm-lint e
 # schema-validate podem falhar em fresh checkout com "missing in charts/ directory".
 
