@@ -291,6 +291,8 @@ uniplusApiHost:
     # OPCIONAL com um código recebido e, por último, OBRIGATORIO.
     confirmacaoDoEmailDaBanca:
       pedidoDeConfirmacao: INDISPONIVEL
+    avisoDaSessao:
+      enderecoDosAgendamentos: ""  # Endereço da página Meus agendamentos no portal.
 
   # === Termos assinados das bancas (ADR-0146 do uniplus-api) ===
   # Buckets e credencial próprios, separados dos arquivos do candidato. A versão
